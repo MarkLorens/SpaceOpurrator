@@ -46,7 +46,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8235294, 0.5803922, 1)
 theme_override_fonts/font = ExtResource("2_53v5j")
 theme_override_font_sizes/font_size = 130
-text = "LEVEL COMPLETED"
+text = "LEVEL XX CLEARED"
 horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1149953745]

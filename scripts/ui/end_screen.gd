@@ -49,7 +49,7 @@ func show_result(won: bool, solved: int, run_solved: int, run_time: float) -> vo
 	elif won:
 		background.texture = BG_LEVEL_COMPLETE
 		# level_index is 0-based and only advances when Next Level starts the next one.
-		title_label.text = "LEVEL %d COMPLETED" % (GameState.level_index + 1)
+		title_label.text = "LEVEL %d CLEARED" % (GameState.level_index + 1)
 		continue_label.text = "NEXT LEVEL"
 		score_label.text = "[b]%d[/b] targets were destroyed" % solved
 	else:
