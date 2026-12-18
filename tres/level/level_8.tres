@@ -26,5 +26,5 @@ tutorial = ExtResource("14_dpx2d")
 start_progress = 30.0
 drain_per_second = 1.5
 solve_reward = 30.0
-puzzle_time = 30.0
+puzzle_time = 1000000000.0
 timeout_penalty = 15.0
