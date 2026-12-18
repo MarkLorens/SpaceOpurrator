@@ -2,29 +2,29 @@
 
 [ext_resource type="Script" uid="uid://dksvq7y3gkxdu" path="res://scripts/level/level_config.gd" id="1_cfg"]
 [ext_resource type="Script" uid="uid://cvn0ykeg1tmei" path="res://scripts/level/button_def.gd" id="2_def"]
-[ext_resource type="Resource" uid="uid://cqi6udusb0mi1" path="res://tres/tiles/tools/swaft.tres" id="3_cdc2v"]
-[ext_resource type="Script" uid="uid://dxsyfvrevlr2r" path="res://scripts/level/threat_def.gd" id="3_tdef"]
-[ext_resource type="Resource" uid="uid://bk0ba60dhn41o" path="res://tres/tiles/tools/yarn.tres" id="4_c5ba7"]
-[ext_resource type="Resource" uid="uid://rc2hj0ctqbuy" path="res://tres/enemies/cat.tres" id="4_cat"]
-[ext_resource type="Resource" uid="uid://bcqpca6myt3jn" path="res://tres/enemies/dog.tres" id="5_dog"]
-[ext_resource type="Resource" path="res://tres/tiles/component/milk.tres" id="6_pem24"]
-[ext_resource type="Resource" uid="uid://cevlaph1ev8l2" path="res://tres/enemies/planet.tres" id="6_planet"]
-[ext_resource type="Resource" path="res://tres/tiles/component/switch.tres" id="8_skqp8"]
-[ext_resource type="Resource" path="res://tres/tiles/component/tnt.tres" id="9_05u3e"]
-[ext_resource type="Resource" uid="uid://c5cvwi67mtcvd" path="res://tres/tiles/component/bomb.tres" id="10_b0"]
-[ext_resource type="Resource" uid="uid://cbpdsg3h4sgcl" path="res://tres/tiles/tools/engine.tres" id="10_b3"]
-[ext_resource type="Resource" uid="uid://d4gg61bokkc58" path="res://tres/tutorial/level_7_tutorial.tres" id="90_tut"]
+[ext_resource type="Resource" path="res://tres/tiles/component/switch.tres" id="3_switch"]
+[ext_resource type="Resource" path="res://tres/tiles/component/nuclear.tres" id="4_nuc"]
+[ext_resource type="Resource" path="res://tres/tiles/component/milk.tres" id="5_milk"]
+[ext_resource type="Resource" path="res://tres/tiles/component/rocket.tres" id="6_rocket"]
+[ext_resource type="Resource" path="res://tres/tiles/component/pedal.tres" id="7_pedal"]
+[ext_resource type="Resource" uid="uid://b3shf04o5cpyy" path="res://tres/tiles/component/battery.tres" id="8_bat"]
+[ext_resource type="Resource" uid="uid://bk0ba60dhn41o" path="res://tres/tiles/tools/yarn.tres" id="9_yarn"]
+[ext_resource type="Resource" uid="uid://cqi6udusb0mi1" path="res://tres/tiles/tools/swaft.tres" id="10_swaft"]
+[ext_resource type="Script" uid="uid://dxsyfvrevlr2r" path="res://scripts/level/threat_def.gd" id="11_tdef"]
+[ext_resource type="Resource" uid="uid://rc2hj0ctqbuy" path="res://tres/enemies/cat.tres" id="12_cat"]
+[ext_resource type="Resource" uid="uid://bcqpca6myt3jn" path="res://tres/enemies/dog.tres" id="13_dog"]
+[ext_resource type="Resource" uid="uid://cevlaph1ev8l2" path="res://tres/enemies/planet.tres" id="14_planet"]
 
 [resource]
 script = ExtResource("1_cfg")
 sequence_length = 4
-button_pool = Array[ExtResource("2_def")]([ExtResource("10_b3"), ExtResource("3_cdc2v"), ExtResource("4_c5ba7"), ExtResource("10_b0"), ExtResource("6_pem24"), ExtResource("8_skqp8"), ExtResource("9_05u3e")])
-threats = Array[ExtResource("3_tdef")]([ExtResource("4_cat"), ExtResource("5_dog"), ExtResource("6_planet")])
+button_pool = Array[ExtResource("2_def")]([ExtResource("3_switch"), ExtResource("4_nuc"), ExtResource("5_milk"), ExtResource("6_rocket"), ExtResource("7_pedal"), ExtResource("8_bat"), ExtResource("9_yarn"), ExtResource("10_swaft")])
+combo_chance = 0.45
+threats = Array[ExtResource("11_tdef")]([ExtResource("12_cat"), ExtResource("13_dog"), ExtResource("14_planet")])
 code_count = 3
-has_tutorial = true
-tutorial = ExtResource("90_tut")
-start_progress = 30.0
-drain_per_second = 1.5
+end_target = 120.0
+start_progress = 60.0
+drain_per_second = 1.4
 solve_reward = 30.0
-puzzle_time = 30.0
+puzzle_time = 35.0
 timeout_penalty = 15.0
