@@ -53,6 +53,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=1662254940]
+visible = false
 layout_mode = 2
 theme_override_constants/separation = 100
 
@@ -113,12 +114,16 @@ text = "Join"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="NamePanel" type="VBoxContainer" parent="CenterContainer" unique_id=912586520]
-visible = false
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer" unique_id=1926586057]
+layout_mode = 2
+theme_override_constants/margin_bottom = 100
+
+[node name="NamePanel" type="VBoxContainer" parent="CenterContainer/MarginContainer" unique_id=912586520]
 layout_mode = 2
 theme_override_constants/separation = 60
+alignment = 1
 
-[node name="PromptLabel" type="Label" parent="CenterContainer/NamePanel" unique_id=1520743174]
+[node name="PromptLabel" type="Label" parent="CenterContainer/MarginContainer/NamePanel" unique_id=1520743174]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8235294, 0.5803922, 1)
 theme_override_fonts/font = ExtResource("2_ir6ml")
@@ -126,7 +131,7 @@ theme_override_font_sizes/font_size = 96
 text = "Pilot’s name"
 horizontal_alignment = 1
 
-[node name="NameEdit" type="LineEdit" parent="CenterContainer/NamePanel" unique_id=337158609]
+[node name="NameEdit" type="LineEdit" parent="CenterContainer/MarginContainer/NamePanel" unique_id=337158609]
 texture_filter = 1
 custom_minimum_size = Vector2(900, 185)
 layout_mode = 2
@@ -141,7 +146,11 @@ placeholder_text = "Room name"
 alignment = 1
 max_length = 24
 
-[node name="CreateButton" type="TextureButton" parent="CenterContainer/NamePanel" unique_id=32032981]
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/MarginContainer/NamePanel" unique_id=267751644]
+layout_mode = 2
+theme_override_constants/margin_top = 200
+
+[node name="CreateButton" type="TextureButton" parent="CenterContainer/MarginContainer/NamePanel/MarginContainer" unique_id=32032981]
 texture_filter = 1
 custom_minimum_size = Vector2(560, 160)
 layout_mode = 2
@@ -151,7 +160,7 @@ texture_normal = ExtResource("2_active")
 texture_disabled = ExtResource("4_inactive")
 stretch_mode = 5
 
-[node name="Label" type="Label" parent="CenterContainer/NamePanel/CreateButton" unique_id=734740863]
+[node name="Label" type="Label" parent="CenterContainer/MarginContainer/NamePanel/MarginContainer/CreateButton" unique_id=734740863]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

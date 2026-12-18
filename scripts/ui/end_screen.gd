@@ -48,7 +48,8 @@ func show_result(won: bool, solved: int, run_solved: int, run_time: float) -> vo
 		planet_label.text = "PLANET %s WAS CONQUERED" % _planet_name()
 	elif won:
 		background.texture = BG_LEVEL_COMPLETE
-		title_label.text = "LEVEL COMPLETED"
+		# level_index is 0-based and only advances when Next Level starts the next one.
+		title_label.text = "LEVEL %d COMPLETED" % (GameState.level_index + 1)
 		continue_label.text = "NEXT LEVEL"
 		score_label.text = "[b]%d[/b] targets were destroyed" % solved
 	else:
