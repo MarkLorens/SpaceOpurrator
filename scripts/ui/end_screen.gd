@@ -67,7 +67,7 @@ func show_result(won: bool, solved: int, run_solved: int, run_time: float) -> vo
 ## ponytail: run_solved counts retries, so losing and replaying pads most_targets;
 ## reset it per retry if that becomes a problem.
 func _submit_scores(final_win: bool, run_solved: int, run_time: float) -> void:
-	if not Engine.has_singleton("GameCenterKit"):
+	if GameState.cheats_used or not Engine.has_singleton("GameCenterKit"):
 		return
 	var game_center := Engine.get_singleton("GameCenterKit")
 	if not game_center.is_authenticated():

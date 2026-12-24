@@ -24,6 +24,7 @@ NetworkManager="*uid://cdd5jm0apwsmk"
 GameState="*uid://bbk1if4dggjc5"
 PuzzleSolver="*uid://b16wdruviytax"
 AudioManager="*res://scenes/audio_manager.tscn"
+DebugMenu="*res://scripts/main/debug_menu.gd"
 
 [display]
 
