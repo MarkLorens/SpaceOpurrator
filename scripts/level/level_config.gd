@@ -10,7 +10,8 @@ extends Resource
 ## Steps are a component on its own, or a component paired with a tool that has
 ## a gesture, on the other player's side of the panel. A button's value in the puzzle is its index here.
 @export var button_pool: Array[ButtonDef] = []
-## Chance that a step is a tool + component pair.
+## Chance that a step is a tool + component pair (PuzzleSolver.MAX_COMBOS per
+## sequence at most).
 @export_range(0.0, 1.0) var combo_chance := 0.3
 ## Never used to build sequences. Each round shows one; with code cards, each
 ## also labels a row (the first MAX_CODE_ROWS threats).

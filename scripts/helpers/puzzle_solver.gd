@@ -12,6 +12,8 @@ const NO_TOOL := -1
 const NONE := -1
 ## Tries to give a code card row a sequence no other row has.
 const CODEBOOK_REROLLS := 20
+## Most tool + component steps in one sequence, in any level.
+const MAX_COMBOS := 2
 ## About 1 in 15 shuffles of a full bag works, so this practically never runs out.
 const BAG_RESHUFFLES := 500
 
@@ -119,7 +121,7 @@ func _is_varied(rounds: Array[Vector2i]) -> bool:
 
 ## Random steps from this level's button_pool: any component on its own, or a
 ## tool that has a gesture paired with a component on the other player's side, so
-## a pair always takes both players. Repeats are fine. Pass an rng to get the
+## a pair always takes both players (MAX_COMBOS pairs at most). Repeats are fine. Pass an rng to get the
 ## same steps on both peers; without one the steps are random.
 func generate_sequence(cfg: LevelConfig, rng: RandomNumberGenerator = null) -> Array[Vector2i]:
 	if rng == null:
@@ -147,8 +149,14 @@ func generate_sequence(cfg: LevelConfig, rng: RandomNumberGenerator = null) -> A
 	if components.is_empty():
 		push_error("PuzzleSolver: level's button_pool has no components to build a sequence from")
 		return seq
+	var combo_steps: Array[int] = []
 	for i in cfg.sequence_length:
-		var paired := not tools.is_empty() and rng.randf() < cfg.combo_chance
+		if not tools.is_empty() and rng.randf() < cfg.combo_chance:
+			combo_steps.append(i)
+	while combo_steps.size() > MAX_COMBOS:  # drop random ones, so combos aren't always early on
+		combo_steps.remove_at(rng.randi_range(0, combo_steps.size() - 1))
+	for i in cfg.sequence_length:
+		var paired := combo_steps.has(i)
 		var tool := tools[rng.randi_range(0, tools.size() - 1)] if paired else NO_TOOL
 		var choices: Array = partners[tool] if paired else components
 		var component: int = choices[rng.randi_range(0, choices.size() - 1)]
