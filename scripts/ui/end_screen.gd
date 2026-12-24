@@ -34,7 +34,7 @@ func _leave() -> void:
 	get_tree().paused = false
 	GameState.leave_game()
 
-## solved: this level. run_solved / run_time: the whole run, for the final screen.
+## solved: this level, shown on a win. run_solved / run_time: the whole run, for the final screen.
 func show_result(won: bool, solved: int, run_solved: int, run_time: float) -> void:
 	var final_win := won and not GameState.has_next_level()
 	_submit_scores(won)
@@ -56,7 +56,10 @@ func show_result(won: bool, solved: int, run_solved: int, run_time: float) -> vo
 		background.texture = BG_FAILED
 		title_label.text = "MISSION FAILED"
 		continue_label.text = "PLAY AGAIN"
-		score_label.text = "Only [b]%d[/b] targets were destroyed" % solved
+		# A run starts at level 1, so 0-based level_index is also how many came before this one.
+		var cleared := GameState.level_index
+		score_label.text = "You cleared up to level [b]%d[/b]" % cleared if cleared > 0 \
+				else "No levels cleared yet"
 	subtitle_label.visible = not won
 	show()
 	get_tree().paused = true
