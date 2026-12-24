@@ -29,6 +29,7 @@ const LEVELS: Array[LevelConfig] = [
 	preload("res://tres/level/level_5.tres"),
 	preload("res://tres/level/level_6.tres"),
 	preload("res://tres/level/level_7.tres"),
+	preload("res://tres/level/level_8.tres"),
 ]
 
 ## How long the host waits for the client to disconnect before closing anyway.

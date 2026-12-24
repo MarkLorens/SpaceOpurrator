@@ -37,7 +37,7 @@ func _leave() -> void:
 ## solved: this level. run_solved / run_time: the whole run, for the final screen.
 func show_result(won: bool, solved: int, run_solved: int, run_time: float) -> void:
 	var final_win := won and not GameState.has_next_level()
-	_submit_scores(final_win, run_solved, run_time)
+	_submit_scores(won)
 	level_panel.visible = not final_win
 	final_panel.visible = final_win
 	if final_win:
@@ -61,20 +61,15 @@ func show_result(won: bool, solved: int, run_solved: int, run_time: float) -> vo
 	show()
 	get_tree().paused = true
 
-## Both players submit the shared run totals to their own Game Center account.
-## most_targets after every level (Game Center keeps the best); fastest_time only
-## for a finished run, in hundredths of a second (the leaderboard's format).
-## ponytail: run_solved counts retries, so losing and replaying pads most_targets;
-## reset it per retry if that becomes a problem.
-func _submit_scores(final_win: bool, run_solved: int, run_time: float) -> void:
-	if GameState.cheats_used or not Engine.has_singleton("GameCenterKit"):
+## Both players submit levels cleared to their own Game Center account on each
+## level win (Game Center keeps the best). Not once debug cheats were used.
+func _submit_scores(won: bool) -> void:
+	if not won or GameState.cheats_used or not Engine.has_singleton("GameCenterKit"):
 		return
 	var game_center := Engine.get_singleton("GameCenterKit")
 	if not game_center.is_authenticated():
 		return
-	game_center.submit_score("most_targets", run_solved)
-	if final_win:
-		game_center.submit_score("fastest_time", roundi(run_time * 100.0))
+	game_center.submit_score("levels_cleared", GameState.level_index + 1)
 
 ## Built from the level's shared seed, so both players see the same name.
 func _planet_name() -> String:
