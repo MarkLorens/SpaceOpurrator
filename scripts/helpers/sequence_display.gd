@@ -1,7 +1,7 @@
 extends Node2D
 ## Shows a puzzle sequence as a row of steps: a component's icon, or for a
-## tool + component step, the tool's icon and then the component's, wrapped in
-## brackets: [ tool component ].
+## tool + component step, the component's icon and then the tool's, wrapped in
+## brackets: [ component tool ].
 ## Follows the entered sequence by default; set source to TARGET to show the
 ## sequence players must match, or MANUAL to only show what show_sequence() is
 ## given (e.g. a code card row).
@@ -69,9 +69,9 @@ func show_sequence(seq: Array[Vector2i]) -> void:
 		var bracket_size := Vector2(icon_size.x * BRACKET_WIDTH, icon_size.y)
 		if combo:
 			box.add_child(_image(BRACKET_LEFT, bracket_size))
-			box.add_child(_icon(defs, step.y, icon_size * tool_scale))
 		box.add_child(_icon(defs, step.x, icon_size))
-		if combo:
+		if combo:  # in playing order: hold the component, then use the tool
+			box.add_child(_icon(defs, step.y, icon_size * tool_scale))
 			box.add_child(_image(BRACKET_RIGHT, bracket_size))
 		row.add_child(box)
 
