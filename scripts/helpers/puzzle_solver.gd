@@ -12,6 +12,10 @@ const NO_TOOL := -1
 const NONE := -1
 ## Tries to give a code card row a sequence no other row has.
 const CODEBOOK_REROLLS := 20
+## Most tool + component steps in one sequence, in any level.
+const MAX_COMBOS := 2
+## About 1 in 15 shuffles of a full bag works, so this practically never runs out.
+const BAG_RESHUFFLES := 500
 
 ## Fires on host and client whenever a new sequence is set.
 signal sequence_changed(seq: Array[Vector2i])
@@ -50,8 +54,9 @@ var card_index := 0
 var _codebook_key := []  # [level_index, seed] the codebook was built for
 ## The component tools act on: the most recently pressed one still held.
 var held_component := NONE
-var _threat_index := -1
 # Host only.
+var _round_bag: Array[Vector2i] = []  # (threat, code) pairs not shown yet, next one first
+var _recent_rounds: Array[Vector2i] = []  # the last three shown, oldest first
 var _held: Array[int] = []  # held components, oldest first
 var _used_in_combo: Array[int] = []  # held components a tool was started on; their release isn't a tap
 
@@ -59,7 +64,8 @@ func _ready() -> void:
 	GameState.level_started.connect(func():
 		_held.clear()
 		_used_in_combo.clear()
-		_threat_index = -1
+		_round_bag.clear()
+		_recent_rounds.clear()
 		current_code = NONE
 		card_index = 0
 		_set_held(NONE)
@@ -71,29 +77,51 @@ func new_puzzle() -> void:
 	_set_submitted.rpc([] as Array[Vector2i])
 	var cfg := GameState.level
 	var seq: Array[Vector2i]
+	var threat := NONE
 	var code := NONE
 	if cfg.uses_codes():
 		ensure_codebook()
-		_threat_index = _pick_other(cfg.code_threats(), _threat_index)
-		code = randi() % cfg.code_count
-		seq.assign(codebook[code][_threat_index])
+		var next := _next_round(cfg)
+		threat = next.x
+		code = next.y
+		seq.assign(codebook[code][threat])
 	else:
 		seq = generate_sequence(cfg)
-		_threat_index = _pick_other(cfg.threats.size(), _threat_index)
-	_set_sequence.rpc(seq, _threat_index, code)
+	_set_sequence.rpc(seq, threat, code)
 	if code != NONE:
 		_set_card.rpc(0)  # every round starts from the first card
 
-## Random index in [0, count), never `last` twice in a row. -1 when count is 0.
-func _pick_other(count: int, last: int) -> int:
-	if count <= 1:
-		return count - 1
-	var i := randi() % (count - 1)
-	return i + 1 if last >= 0 and i >= last else i
+## The next (threat, code) pair, from a marble bag: every pair in the level comes
+## up once before any comes back.
+func _next_round(cfg: LevelConfig) -> Vector2i:
+	if _round_bag.is_empty():
+		for threat in cfg.code_threats():
+			for code in cfg.code_count:
+				_round_bag.append(Vector2i(threat, code))
+		# Reshuffle until the order works. Capped, as a level with a single
+		# threat can't avoid showing it twice in a row.
+		for attempt in BAG_RESHUFFLES:
+			_round_bag.shuffle()
+			if _is_varied(_recent_rounds + _round_bag):
+				break
+	var next: Vector2i = _round_bag.pop_front()
+	_recent_rounds.append(next)
+	if _recent_rounds.size() > 3:
+		_recent_rounds.pop_front()
+	return next
+
+## No threat twice in a row, and no two rounds straight back again (A, B, A, B).
+func _is_varied(rounds: Array[Vector2i]) -> bool:
+	for i in range(1, rounds.size()):
+		if rounds[i].x == rounds[i - 1].x:
+			return false
+		if i >= 3 and rounds[i] == rounds[i - 2] and rounds[i - 1] == rounds[i - 3]:
+			return false
+	return true
 
 ## Random steps from this level's button_pool: any component on its own, or a
 ## tool that has a gesture paired with a component on the other player's side, so
-## a pair always takes both players. Repeats are fine. Pass an rng to get the
+## a pair always takes both players (MAX_COMBOS pairs at most). Repeats are fine. Pass an rng to get the
 ## same steps on both peers; without one the steps are random.
 func generate_sequence(cfg: LevelConfig, rng: RandomNumberGenerator = null) -> Array[Vector2i]:
 	if rng == null:
@@ -121,8 +149,14 @@ func generate_sequence(cfg: LevelConfig, rng: RandomNumberGenerator = null) -> A
 	if components.is_empty():
 		push_error("PuzzleSolver: level's button_pool has no components to build a sequence from")
 		return seq
+	var combo_steps: Array[int] = []
 	for i in cfg.sequence_length:
-		var paired := not tools.is_empty() and rng.randf() < cfg.combo_chance
+		if not tools.is_empty() and rng.randf() < cfg.combo_chance:
+			combo_steps.append(i)
+	while combo_steps.size() > MAX_COMBOS:  # drop random ones, so combos aren't always early on
+		combo_steps.remove_at(rng.randi_range(0, combo_steps.size() - 1))
+	for i in cfg.sequence_length:
+		var paired := combo_steps.has(i)
 		var tool := tools[rng.randi_range(0, tools.size() - 1)] if paired else NO_TOOL
 		var choices: Array = partners[tool] if paired else components
 		var component: int = choices[rng.randi_range(0, choices.size() - 1)]

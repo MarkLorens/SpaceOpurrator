@@ -10,7 +10,8 @@ extends Resource
 ## Steps are a component on its own, or a component paired with a tool that has
 ## a gesture, on the other player's side of the panel. A button's value in the puzzle is its index here.
 @export var button_pool: Array[ButtonDef] = []
-## Chance that a step is a tool + component pair.
+## Chance that a step is a tool + component pair (PuzzleSolver.MAX_COMBOS per
+## sequence at most).
 @export_range(0.0, 1.0) var combo_chance := 0.3
 ## Never used to build sequences. Each round shows one; with code cards, each
 ## also labels a row (the first MAX_CODE_ROWS threats).
@@ -36,6 +37,8 @@ extends Resource
 ## Seconds to solve the current puzzle before losing timeout_penalty.
 @export var puzzle_time := 10.0
 @export var timeout_penalty := 10.0
+## Progress lost on a wrong claw submission (0.0 disables penalty).
+@export var fail_penalty := 0.0
 
 
 ## The tutorial card opens at the start of this level.
@@ -46,6 +49,9 @@ func shows_tutorial() -> bool:
 ## Which half of the board each button_pool entry goes on: 0 = left, 1 = right
 ## (the two players' halves). Tools are dealt out evenly first, then components
 ## even up the totals, so neither count differs by more than one between sides.
+## With an odd total, the extra button goes to a random side, unless both have
+## tools and one has more: then that one, as fewer panels across from it are in
+## reach of all its tools (see ControlPanelGrid.max_combo_distance).
 ## Depends only on the pool and the seed, so both peers, the panel layout and the
 ## puzzle all agree without sending anything.
 func button_sides(seed_value: int) -> Array[int]:
@@ -59,14 +65,20 @@ func button_sides(seed_value: int) -> Array[int]:
 	var sides: Array[int] = []
 	sides.resize(button_pool.size())
 	var counts := [0, 0]
+	var tool_counts := [0, 0]
 	for group: Array[int] in [tools, components]:
 		while not group.is_empty():
 			var i: int = group.pop_at(rng.randi_range(0, group.size() - 1))
 			var side := rng.randi_range(0, 1)
 			if counts[0] != counts[1]:
 				side = 0 if counts[0] < counts[1] else 1
+			elif group == components and components.is_empty() \
+					and tool_counts.min() > 0 and tool_counts[0] != tool_counts[1]:
+				side = 0 if tool_counts[0] > tool_counts[1] else 1
 			sides[i] = side
 			counts[side] += 1
+			if button_pool[i].is_tool():
+				tool_counts[side] += 1
 	return sides
 
 

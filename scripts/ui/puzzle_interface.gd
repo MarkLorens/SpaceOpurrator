@@ -41,6 +41,9 @@ func _ready() -> void:
 	for row in rows:
 		var symbols: HBoxContainer = row.get_node("Sequence/Symbols")
 		symbols.add_theme_constant_override("separation", symbol_separation)
+		var display: Node2D = row.get_node("Sequence")
+		display.symbol_size = Vector2.ONE * max_symbol_size
+		display.max_width = row_width
 	PuzzleSolver.ensure_codebook()  # already built in a session; solo runs build it here
 	PuzzleSolver.card_changed.connect(_show_card)
 	_show_card(PuzzleSolver.current_card())
@@ -58,19 +61,7 @@ func _show_card(code: int) -> void:
 		row.get_node("Icon").texture = cfg.threats[i].sprite
 		var seq: Array[Vector2i] = []
 		seq.assign(card[i])
-		var display: Node2D = row.get_node("Sequence")
-		display.symbol_size = Vector2.ONE * _fit(seq, display)
-		display.show_sequence(seq)
+		row.get_node("Sequence").show_sequence(seq)
 	code_dot.texture = CODE_DOTS[code]
 	code_letter.text = CODE_LETTERS[code]
 	code_letter.add_theme_color_override("font_color", CODE_COLORS[code])
-
-## Icon size that fits seq in the row slot (combo steps are wider: tool + brackets).
-func _fit(seq: Array[Vector2i], display: Node2D) -> float:
-	if seq.is_empty():
-		return max_symbol_size
-	var units := 0.0
-	for step in seq:
-		units += display.step_width(step)
-	var room := row_width - symbol_separation * (seq.size() - 1)
-	return minf(max_symbol_size, floorf(room / units))

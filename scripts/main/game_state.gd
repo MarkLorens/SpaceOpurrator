@@ -31,6 +31,31 @@ const LEVELS: Array[LevelConfig] = [
 	preload("res://tres/level/level_7.tres"),
 	preload("res://tres/level/level_8.tres"),
 ]
+## All panel buttons and threats available to procedurally generated endless levels (L9+).
+const ALL_COMPONENTS: Array[ButtonDef] = [
+	preload("res://tres/tiles/component/battery.tres"),
+	preload("res://tres/tiles/component/bomb.tres"),
+	preload("res://tres/tiles/component/catnip.tres"),
+	preload("res://tres/tiles/component/fish.tres"),
+	preload("res://tres/tiles/component/milk.tres"),
+	preload("res://tres/tiles/component/mouse.tres"),
+	preload("res://tres/tiles/component/nuclear.tres"),
+	preload("res://tres/tiles/component/pedal.tres"),
+	preload("res://tres/tiles/component/rocket.tres"),
+	preload("res://tres/tiles/component/switch.tres"),
+	preload("res://tres/tiles/component/tnt.tres"),
+]
+const ALL_TOOLS: Array[ButtonDef] = [
+	preload("res://tres/tiles/tools/engine.tres"),
+	preload("res://tres/tiles/tools/swaft.tres"),
+	preload("res://tres/tiles/tools/yarn.tres"),
+]
+const ALL_THREATS: Array[ThreatDef] = [
+	preload("res://tres/enemies/cat.tres"),
+	preload("res://tres/enemies/dog.tres"),
+	preload("res://tres/enemies/planet.tres"),
+]
+const SETTINGS_PATH := "user://settings.cfg"
 
 ## How long the host waits for the client to disconnect before closing anyway.
 const CLIENT_LEAVE_TIMEOUT := 2.0
@@ -55,13 +80,16 @@ var level_index := 0
 ## shown on the final win screen. Counted by the hud, reset when a run starts.
 var run_solved := 0
 var run_time := 0.0
+## True if the player set a new local highest_level during the current run.
+var new_record := false
 ## Result of the level that just ended; decides whether Continue restarts or advances.
 var last_won := false
 ## Debug menu cheats, set on both peers by DebugMenu and cleared when the session ends.
 var infinite_time := false  # the bar doesn't drain and puzzles don't time out
-var cheats_used := false  # this session's scores aren't submitted to Game Center
+var cheats_used := false  # this session's scores aren't submitted to Game Center or kept as a record
+var _current_level: LevelConfig
 var level: LevelConfig:
-	get: return LEVELS[level_index]
+	get: return _current_level if _current_level != null else LEVELS[0]
 ## Game room state, owned by the host and mirrored to the client.
 var room_name := ""
 var ready_by_peer := {}  # peer id -> bool; one entry per connected player
@@ -147,6 +175,7 @@ func start_game() -> void:
 	if can_start():
 		run_solved = 0
 		run_time = 0.0
+		new_record = false
 		start_level(0, true)  # via the loading screen
 
 
@@ -211,7 +240,7 @@ func slots_swapped() -> bool:
 
 
 func has_next_level() -> bool:
-	return level_index + 1 < LEVELS.size()
+	return true
 
 
 ## Either player, from the end screen: next level after a win, back to level 1
@@ -229,6 +258,7 @@ func _request_continue() -> void:
 		# A loss restarts the whole run from level 1, totals included.
 		run_solved = 0
 		run_time = 0.0
+		new_record = false
 		start_level(0)
 	elif has_next_level():
 		start_level(level_index + 1)
@@ -238,6 +268,7 @@ func _request_continue() -> void:
 func _load_level(index: int, seed_value: int, show_loading: bool) -> void:
 	level_index = index
 	session_seed = seed_value
+	_current_level = LEVELS[index] if index < LEVELS.size() else _build_endless_level(index, seed_value)
 	in_room = false
 	client_level_ready = false
 	_tutorials_closed = {}
@@ -246,6 +277,68 @@ func _load_level(index: int, seed_value: int, show_loading: bool) -> void:
 		_change_scene(LOADING)  # the loading screen calls enter_level() when it finishes
 	else:
 		enter_level()
+
+
+## Builds a deterministic LevelConfig for Level 9+ (`index >= LEVELS.size()`).
+## Both peers share `seed_value`, so they generate the exact same level without RPCs.
+func _build_endless_level(index: int, seed_value: int) -> LevelConfig:
+	var n := (index + 1) - LEVELS.size()  # 1 on Level 9
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "endless", index])
+
+	var comps: Array[ButtonDef] = ALL_COMPONENTS.duplicate()
+	for i in range(comps.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: ButtonDef = comps[i]
+		comps[i] = comps[j]
+		comps[j] = tmp
+
+	var comp_count := mini(ALL_COMPONENTS.size(), 6 + (n + 1) / 2)
+	var pool: Array[ButtonDef] = []
+	for i in comp_count:
+		pool.append(comps[i])
+	for tool_def in ALL_TOOLS:
+		pool.append(tool_def)
+
+	var cfg := LevelConfig.new()
+	cfg.sequence_length = 4
+	cfg.button_pool = pool
+	cfg.combo_chance = 0.55
+	cfg.threats = ALL_THREATS.duplicate()
+	cfg.code_count = 3
+	cfg.has_tutorial = false
+	cfg.end_target = 120.0
+	cfg.start_progress = 60.0
+	cfg.drain_per_second = minf(1.05, 0.92 + 0.025 * n)
+	cfg.solve_reward = 30.0
+	cfg.puzzle_time = 34.0
+	cfg.timeout_penalty = 15.0
+	cfg.fail_penalty = minf(10.0, 3.0 + 1.0 * n)
+	return cfg
+
+
+## Local personal best (levels cleared) stored in user://settings.cfg.
+func load_highest_level() -> int:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	return int(cfg.get_value("records", "highest_level", 0))
+
+
+## Records a cleared level count locally if it beats the stored personal best.
+## Preserves other sections (e.g. [audio]) in user://settings.cfg. Not once debug
+## cheats were used.
+func record_level_cleared(cleared: int) -> bool:
+	if cheats_used:
+		return false
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	var best := int(cfg.get_value("records", "highest_level", 0))
+	if cleared > best:
+		cfg.set_value("records", "highest_level", cleared)
+		cfg.save(SETTINGS_PATH)
+		new_record = true
+		return true
+	return false
 
 
 ## Switches to the level chosen by _load_level. Both peers run the same fixed-
@@ -310,6 +403,8 @@ func _reset_to_menu() -> void:
 	game_running = false
 	session_seed = 0
 	level_index = 0
+	_current_level = null
+	new_record = false
 	room_name = ""
 	ready_by_peer = {}
 	in_room = false

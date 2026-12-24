@@ -1,7 +1,7 @@
 extends Node2D
 ## Shows a puzzle sequence as a row of steps: a component's icon, or for a
-## tool + component step, the tool's icon and then the component's, wrapped in
-## brackets: [ tool component ].
+## tool + component step, the component's icon and then the tool's, wrapped in
+## brackets: [ component tool ].
 ## Follows the entered sequence by default; set source to TARGET to show the
 ## sequence players must match, or MANUAL to only show what show_sequence() is
 ## given (e.g. a code card row).
@@ -17,7 +17,10 @@ const BRACKET_RIGHT: Texture2D = preload("res://assets/icon/BracketRight.png")
 const BRACKET_WIDTH := 0.5
 
 @export var source: Source = Source.SUBMITTED
+## Icon size, or the biggest one when max_width is set.
 @export var symbol_size := Vector2(128, 128)
+## Room for the row, in pixels: icons shrink until the sequence fits. 0 = no limit.
+@export var max_width := 0.0
 ## Tool icons in a tool + component step, relative to symbol_size.
 @export var tool_scale := 1.0
 
@@ -50,29 +53,41 @@ func _on_sequence_full(mine: bool) -> void:
 		_shake.tween_property(self, "position:x", _rest_x + offset, 0.05)
 
 func show_sequence(seq: Array[Vector2i]) -> void:
-	# Keep the row centred on this node's y (symbol_size may change between calls).
-	row.position.y = -symbol_size.y / 2.0
-	row.size.y = symbol_size.y
+	var icon_size := _fit(seq)
 	for child in row.get_children():
 		row.remove_child(child)  # out now, so the row doesn't size around old icons this frame
 		child.queue_free()
-	
+	# Keep the row centred on this node's y (after emptying it: old icons hold it open).
+	row.size.y = icon_size.y
+	row.position.y = -icon_size.y / 2.0
+
 	var defs := GameState.level.button_pool
 	for step in seq:  # bounded by the target's length
 		var box := HBoxContainer.new()
 		box.add_theme_constant_override("separation", 0)
 		var combo := step.y != PuzzleSolver.NO_TOOL
-		var bracket_size := Vector2(symbol_size.x * BRACKET_WIDTH, symbol_size.y)
+		var bracket_size := Vector2(icon_size.x * BRACKET_WIDTH, icon_size.y)
 		if combo:
 			box.add_child(_image(BRACKET_LEFT, bracket_size))
-			box.add_child(_icon(defs, step.y, symbol_size * tool_scale))
-		box.add_child(_icon(defs, step.x, symbol_size))
-		if combo:
+		box.add_child(_icon(defs, step.x, icon_size))
+		if combo:  # in playing order: hold the component, then use the tool
+			box.add_child(_icon(defs, step.y, icon_size * tool_scale))
 			box.add_child(_image(BRACKET_RIGHT, bracket_size))
 		row.add_child(box)
 
-## Width of one step in symbol_size.x units, for fitting a row into a space.
-func step_width(step: Vector2i) -> float:
+## symbol_size, shrunk if needed so seq fits in max_width (combo steps are wider:
+## tool + brackets).
+func _fit(seq: Array[Vector2i]) -> Vector2:
+	if max_width <= 0.0 or seq.is_empty():
+		return symbol_size
+	var units := 0.0
+	for step in seq:
+		units += _step_width(step)
+	var room := max_width - row.get_theme_constant("separation") * (seq.size() - 1)
+	return symbol_size * minf(1.0, floorf(room / units) / symbol_size.x)
+
+## Width of one step, in icon widths.
+func _step_width(step: Vector2i) -> float:
 	if step.y == PuzzleSolver.NO_TOOL:
 		return 1.0
 	return 1.0 + tool_scale + 2.0 * BRACKET_WIDTH

@@ -127,6 +127,10 @@ func _request_solve() -> void:
 		puzzleTimeLeft = cfg.puzzle_time
 		if progress_bar.value >= cfg.end_target:
 			end_level(true)
+	elif cfg.fail_penalty > 0.0:
+		progress_bar.value -= cfg.fail_penalty
+		if progress_bar.value <= 0.0:
+			end_level(false)
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _sync_progress(value: float, max_value: float) -> void:

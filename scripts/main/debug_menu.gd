@@ -7,12 +7,12 @@ extends CanvasLayer
 ## Either player can use it. The host carries everything out, so both phones
 ## stay in step (both need a debug build).
 ##
-## Using it blocks Game Center scores until the session ends (GameState.cheats_used).
+## Using it blocks Game Center scores and the saved record until the session ends
+## (GameState.cheats_used).
 
-enum End { WIN, LOSE, FINAL_WIN }
-
-## How long FINAL_WIN waits for the other phone to load the last level.
-const LOAD_TIMEOUT_MS := 5000
+## Endless levels to offer after the handmade ones: the first, and the first at
+## full difficulty (see GameState._build_endless_level).
+const ENDLESS_LEVELS: Array[int] = [9, 17]
 const BUTTON_SIZE := Vector2(220, 150)
 const FONT_SIZE := 48
 const BUTTON_COLORS := {
@@ -49,7 +49,7 @@ func _ready() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _request_level(index: int) -> void:
-	if not _in_session() or index < 0 or index >= GameState.LEVELS.size():
+	if not _in_session() or index < 0:
 		return
 	_mark_used()
 	_go_to_level(index)
@@ -70,21 +70,11 @@ func _request_solve() -> void:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func _request_end(end: End) -> void:
-	if not _in_session():
+func _request_end(won: bool) -> void:
+	if not _in_session() or not _hud():
 		return
 	_mark_used()
-	var last := GameState.LEVELS.size() - 1
-	# The final screen only shows on the last level.
-	if end == End.FINAL_WIN and not (_hud() and GameState.level_index == last):
-		_go_to_level(last)
-		await get_tree().scene_changed
-		var give_up := Time.get_ticks_msec() + LOAD_TIMEOUT_MS
-		while not multiplayer.get_peers().is_empty() and not GameState.client_level_ready \
-				and Time.get_ticks_msec() < give_up:
-			await get_tree().process_frame
-	if _hud():
-		_hud().end_level(end != End.LOSE)
+	_hud().end_level(won)
 
 
 ## Host only.
@@ -210,9 +200,10 @@ func _build_ui() -> void:
 
 	var levels := _add_row(rows)
 	for i in GameState.LEVELS.size():
-		_session_buttons.append(_add_button(levels, "LEVEL %d" % (i + 1), func() -> void:
-			_close()
-			_request_level.rpc_id(1, i)))
+		_add_level_button(levels, i + 1)
+	var endless := _add_row(rows)
+	for number in ENDLESS_LEVELS:
+		_add_level_button(endless, number)
 
 	var cheats := _add_row(rows)
 	_time_button = _add_button(cheats, "", func() -> void:
@@ -223,11 +214,9 @@ func _build_ui() -> void:
 		_request_solve.rpc_id(1))
 
 	var ends := _add_row(rows)
-	_level_buttons.append(_add_end_button(ends, "LEVEL CLEARED", End.WIN))
-	_level_buttons.append(_add_end_button(ends, "MISSION FAILED", End.LOSE))
-	_session_buttons.append(_add_end_button(ends, "FINAL WIN", End.FINAL_WIN))
-
-	_add_button(_add_row(rows), "CLOSE", _close)
+	_add_end_button(ends, "LEVEL COMPLETED", true)
+	_add_end_button(ends, "GAME OVER", false)
+	_add_button(ends, "CLOSE", _close)
 
 
 func _add_row(parent: Control) -> HBoxContainer:
@@ -248,7 +237,13 @@ func _add_button(parent: Control, text: String, on_pressed: Callable) -> Button:
 	return button
 
 
-func _add_end_button(parent: Control, text: String, end: End) -> Button:
-	return _add_button(parent, text, func() -> void:
+func _add_level_button(parent: Control, number: int) -> void:
+	_session_buttons.append(_add_button(parent, "LEVEL %d" % number, func() -> void:
 		_close()
-		_request_end.rpc_id(1, end))
+		_request_level.rpc_id(1, number - 1)))
+
+
+func _add_end_button(parent: Control, text: String, won: bool) -> void:
+	_level_buttons.append(_add_button(parent, text, func() -> void:
+		_close()
+		_request_end.rpc_id(1, won)))
