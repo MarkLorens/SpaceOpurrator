@@ -16,7 +16,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0.34117648, 0.34117648, 0.34117648, 0)
 boot_splash/use_filter=false
 boot_splash/image="uid://bei4wf721dxhi"
-config/icon="uid://dy22s6erq0kng"
+config/icon="res://assets/app_icon_1024.png"
 
 [autoload]
 

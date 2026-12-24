@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://cvn0ykeg1tmei" path="res://scripts/level/button_def.gd" id="2_def"]
 [ext_resource type="Resource" uid="uid://c5cvwi67mtcvd" path="res://tres/tiles/component/bomb.tres" id="3_bomb"]
 [ext_resource type="Resource" path="res://tres/tiles/component/fish.tres" id="4_fish"]
-[ext_resource type="Resource" path="res://tres/tiles/component/nuclear.tres" id="5_nuc"]
+[ext_resource type="Resource" uid="uid://b0jet7gg8lhuu" path="res://tres/tiles/component/nuclear.tres" id="5_nuc"]
 [ext_resource type="Resource" uid="uid://b3shf04o5cpyy" path="res://tres/tiles/component/battery.tres" id="6_bat"]
 [ext_resource type="Script" uid="uid://dxsyfvrevlr2r" path="res://scripts/level/threat_def.gd" id="7_tdef"]
 [ext_resource type="Resource" uid="uid://rc2hj0ctqbuy" path="res://tres/enemies/cat.tres" id="8_cat"]

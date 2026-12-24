@@ -19,7 +19,8 @@ const GAME_ROOM := "res://scenes/ui/game_room.tscn"
 ## Shown between the game room and level 1; it calls enter_level() when done.
 const LOADING := "res://scenes/ui/loading_screen.tscn"
 
-## Every level shares this scene; what differs lives in LEVELS.
+## Every level shares this scene; what differs lives in LEVELS. The last entry
+## repeats for every level after it, with a new layout and new sequences each time.
 const LEVEL := "res://scenes/levels/level.tscn"
 const LEVELS: Array[LevelConfig] = [
 	preload("res://tres/level/level_1.tres"),
@@ -30,30 +31,15 @@ const LEVELS: Array[LevelConfig] = [
 	preload("res://tres/level/level_6.tres"),
 	preload("res://tres/level/level_7.tres"),
 	preload("res://tres/level/level_8.tres"),
-]
-## All panel buttons and threats available to procedurally generated endless levels (L9+).
-const ALL_COMPONENTS: Array[ButtonDef] = [
-	preload("res://tres/tiles/component/battery.tres"),
-	preload("res://tres/tiles/component/bomb.tres"),
-	preload("res://tres/tiles/component/catnip.tres"),
-	preload("res://tres/tiles/component/fish.tres"),
-	preload("res://tres/tiles/component/milk.tres"),
-	preload("res://tres/tiles/component/mouse.tres"),
-	preload("res://tres/tiles/component/nuclear.tres"),
-	preload("res://tres/tiles/component/pedal.tres"),
-	preload("res://tres/tiles/component/rocket.tres"),
-	preload("res://tres/tiles/component/switch.tres"),
-	preload("res://tres/tiles/component/tnt.tres"),
-]
-const ALL_TOOLS: Array[ButtonDef] = [
-	preload("res://tres/tiles/tools/engine.tres"),
-	preload("res://tres/tiles/tools/swaft.tres"),
-	preload("res://tres/tiles/tools/yarn.tres"),
-]
-const ALL_THREATS: Array[ThreatDef] = [
-	preload("res://tres/enemies/cat.tres"),
-	preload("res://tres/enemies/dog.tres"),
-	preload("res://tres/enemies/planet.tres"),
+	preload("res://tres/level/level_9.tres"),
+	preload("res://tres/level/level_10.tres"),
+	preload("res://tres/level/level_11.tres"),
+	preload("res://tres/level/level_12.tres"),
+	preload("res://tres/level/level_13.tres"),
+	preload("res://tres/level/level_14.tres"),
+	preload("res://tres/level/level_15.tres"),
+	preload("res://tres/level/level_16.tres"),
+	preload("res://tres/level/level_17.tres"),
 ]
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -87,9 +73,8 @@ var last_won := false
 ## Debug menu cheats, set on both peers by DebugMenu and cleared when the session ends.
 var infinite_time := false  # the bar doesn't drain and puzzles don't time out
 var cheats_used := false  # this session's scores aren't submitted to Game Center or kept as a record
-var _current_level: LevelConfig
 var level: LevelConfig:
-	get: return _current_level if _current_level != null else LEVELS[0]
+	get: return LEVELS[mini(level_index, LEVELS.size() - 1)]
 ## Game room state, owned by the host and mirrored to the client.
 var room_name := ""
 var ready_by_peer := {}  # peer id -> bool; one entry per connected player
@@ -268,7 +253,6 @@ func _request_continue() -> void:
 func _load_level(index: int, seed_value: int, show_loading: bool) -> void:
 	level_index = index
 	session_seed = seed_value
-	_current_level = LEVELS[index] if index < LEVELS.size() else _build_endless_level(index, seed_value)
 	in_room = false
 	client_level_ready = false
 	_tutorials_closed = {}
@@ -277,44 +261,6 @@ func _load_level(index: int, seed_value: int, show_loading: bool) -> void:
 		_change_scene(LOADING)  # the loading screen calls enter_level() when it finishes
 	else:
 		enter_level()
-
-
-## Builds a deterministic LevelConfig for Level 9+ (`index >= LEVELS.size()`).
-## Both peers share `seed_value`, so they generate the exact same level without RPCs.
-func _build_endless_level(index: int, seed_value: int) -> LevelConfig:
-	var n := (index + 1) - LEVELS.size()  # 1 on Level 9
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([seed_value, "endless", index])
-
-	var comps: Array[ButtonDef] = ALL_COMPONENTS.duplicate()
-	for i in range(comps.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: ButtonDef = comps[i]
-		comps[i] = comps[j]
-		comps[j] = tmp
-
-	var comp_count := mini(ALL_COMPONENTS.size(), 6 + (n + 1) / 2)
-	var pool: Array[ButtonDef] = []
-	for i in comp_count:
-		pool.append(comps[i])
-	for tool_def in ALL_TOOLS:
-		pool.append(tool_def)
-
-	var cfg := LevelConfig.new()
-	cfg.sequence_length = 4
-	cfg.button_pool = pool
-	cfg.combo_chance = 0.55
-	cfg.threats = ALL_THREATS.duplicate()
-	cfg.code_count = 3
-	cfg.has_tutorial = false
-	cfg.end_target = 120.0
-	cfg.start_progress = 60.0
-	cfg.drain_per_second = minf(1.05, 0.92 + 0.025 * n)
-	cfg.solve_reward = 30.0
-	cfg.puzzle_time = 34.0
-	cfg.timeout_penalty = 15.0
-	cfg.fail_penalty = minf(10.0, 3.0 + 1.0 * n)
-	return cfg
 
 
 ## Local personal best (levels cleared) stored in user://settings.cfg.
@@ -403,7 +349,6 @@ func _reset_to_menu() -> void:
 	game_running = false
 	session_seed = 0
 	level_index = 0
-	_current_level = null
 	new_record = false
 	room_name = ""
 	ready_by_peer = {}
