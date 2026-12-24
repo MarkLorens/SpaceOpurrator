@@ -36,14 +36,17 @@ extends Camera2D
 var master_x: float = 0.0   # Authoritative shared world X, no offset applied.
 var display_x: float = 0.0  # Smoothed value actually written to position.x.
 var is_dragging := false     # Finger/mouse button down — only used for mouse drag detection.
+var _press_pos := Vector2.ZERO  # Where that press started, in screen pixels.
+var _panning := false        # That press has slid past TapArea.TAP_SLOP, so it's a pan, not a tap.
 # Touch index Godot is turning into mouse events (the first finger down while
 # none was being emulated), mirrored so drags a tool gesture keeps don't pan.
 var _mouse_finger := -1
 var offset_mode := false
 var screen_index := 0
 var _last_local_move_ms := 0  # When I last actually moved the view (not just held).
-# Whoever pressed their finger down most recently owns the camera; only their
-# drags move it, so two simultaneous draggers don't fight. Defaults to the host.
+# Whoever started panning most recently owns the camera; only their drags move
+# it, so two simultaneous draggers don't fight. Taps never take it, so pressing a
+# button doesn't stop the other player's pan. Defaults to the host.
 var authority_id := 1
 
 
@@ -94,17 +97,24 @@ func _input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			is_dragging = event.pressed
 			if event.pressed:
-				_on_local_click()
+				_press_pos = event.position
+				_panning = false
 				
 	elif event is InputEventMouseMotion:
 		if is_dragging and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) \
 				and not TapArea.is_finger_kept(_mouse_finger):
-			_apply_drag(-event.relative.x)
-			get_viewport().set_input_as_handled()
+			# Movement inside the slop is dropped, not saved up, so the pan
+			# starts smoothly instead of jumping.
+			if _panning:
+				_apply_drag(-event.relative.x)
+				get_viewport().set_input_as_handled()
+			elif event.position.distance_to(_press_pos) > TapArea.TAP_SLOP:
+				_panning = true
+				_claim_authority()
 
 
 func _apply_drag(delta_x: float) -> void:
-	# Only the current authority (last player to press down) moves the view.
+	# Only the current authority (last player to start panning) moves the view.
 	if not _has_authority():
 		return
 	_last_local_move_ms = Time.get_ticks_msec()  # I'm the most recent mover now.
@@ -154,13 +164,9 @@ func set_screen_index(number: int) -> void:
 	screen_index = number
 
 
-func _on_local_click() -> void:
-	_claim_authority()  # pressing down takes control of the camera
-
-
-## Pressing a finger down makes me the camera's authority. Applied locally right
-## away for responsiveness, then confirmed by the server (which resolves the
-## ordering if both players press at nearly the same moment).
+## Starting a pan makes me the camera's authority. Applied locally right away for
+## responsiveness, then confirmed by the server (which resolves the ordering if
+## both players start at nearly the same moment).
 func _claim_authority() -> void:
 	authority_id = multiplayer.get_unique_id()
 	if multiplayer.multiplayer_peer == null:

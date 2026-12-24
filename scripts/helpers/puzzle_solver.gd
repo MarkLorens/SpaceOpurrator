@@ -17,6 +17,9 @@ const CODEBOOK_REROLLS := 20
 signal sequence_changed(seq: Array[Vector2i])
 ## Fires on host and client whenever the entered sequence changes (press, reset).
 signal submitted_changed(seq: Array[Vector2i])
+## Fires on host and client when a step is refused because the entered sequence
+## is already full. mine: this phone's player entered it.
+signal sequence_full(mine: bool)
 ## Fires on host and client with each new puzzle's threat (null if the level has none).
 signal threat_changed(threat: ThreatDef)
 ## Fires on host and client when the players enter the right sequence, just
@@ -50,7 +53,7 @@ var held_component := NONE
 var _threat_index := -1
 # Host only.
 var _held: Array[int] = []  # held components, oldest first
-var _used_in_combo: Array[int] = []  # held components already paired with a tool; their release isn't a tap
+var _used_in_combo: Array[int] = []  # held components a tool was started on; their release isn't a tap
 
 func _ready() -> void:
 	GameState.level_started.connect(func():
@@ -88,8 +91,9 @@ func _pick_other(count: int, last: int) -> int:
 	var i := randi() % (count - 1)
 	return i + 1 if last >= 0 and i >= last else i
 
-## Random steps from this level's button_pool. Any component, sometimes paired
-## with any tool that has a gesture. Repeats are fine. Pass an rng to get the
+## Random steps from this level's button_pool: any component on its own, or a
+## tool that has a gesture paired with a component on the other player's side, so
+## a pair always takes both players. Repeats are fine. Pass an rng to get the
 ## same steps on both peers; without one the steps are random.
 func generate_sequence(cfg: LevelConfig, rng: RandomNumberGenerator = null) -> Array[Vector2i]:
 	if rng == null:
@@ -98,6 +102,7 @@ func generate_sequence(cfg: LevelConfig, rng: RandomNumberGenerator = null) -> A
 	var defs := cfg.button_pool
 	var components: Array[int] = []
 	var tools: Array[int] = []
+	var sides := cfg.button_sides(GameState.session_seed)
 	for value in defs.size():
 		if not defs[value]:
 			continue
@@ -105,14 +110,22 @@ func generate_sequence(cfg: LevelConfig, rng: RandomNumberGenerator = null) -> A
 			components.append(value)
 		elif defs[value].gesture:
 			tools.append(value)
+	# Tool -> components across the board from it. A tool without any sits out.
+	var partners := {}
+	for tool in tools:
+		var across := components.filter(func(c: int) -> bool: return sides[c] != sides[tool])
+		if not across.is_empty():
+			partners[tool] = across
+	tools.assign(partners.keys())
 	var seq: Array[Vector2i] = []
 	if components.is_empty():
 		push_error("PuzzleSolver: level's button_pool has no components to build a sequence from")
 		return seq
 	for i in cfg.sequence_length:
 		var paired := not tools.is_empty() and rng.randf() < cfg.combo_chance
-		var component := components[rng.randi_range(0, components.size() - 1)]
 		var tool := tools[rng.randi_range(0, tools.size() - 1)] if paired else NO_TOOL
+		var choices: Array = partners[tool] if paired else components
+		var component: int = choices[rng.randi_range(0, choices.size() - 1)]
 		seq.append(Vector2i(component, tool))
 	return seq
 
@@ -162,14 +175,21 @@ func current_card() -> int:
 
 ## Called by component buttons on either player when a finger goes down on them.
 func hold_component(value: int) -> void:
+	_hold.rpc_id(1, value)
 	if not multiplayer.is_server():
 		_set_held(value)  # show it locally right away; the host confirms
-	_hold.rpc_id(1, value)
 
 ## Called by component buttons on either player when the finger lifts (or
-## drags off). was_tap: it was a quick tap, so it counts as a plain step.
+## drags off). was_tap: the finger stayed put, so it counts as a plain step,
+## however long it was held, unless a tool was started meanwhile (start_tool).
 func release_component(value: int, was_tap: bool) -> void:
 	_release.rpc_id(1, value, was_tap)
+
+## Called by tool buttons on either player when a finger is on them while a
+## component is held. That makes the hold a combo attempt: letting go of the
+## component no longer enters it as a plain step, even if the gesture fails.
+func start_tool() -> void:
+	_start_tool.rpc_id(1)
 
 ## Called by tool buttons on either player when their gesture completes.
 func complete_tool(value: int) -> void:
@@ -220,25 +240,39 @@ func _release(value: int, was_tap: bool) -> void:
 	_sync_held()
 
 @rpc("any_peer", "call_local", "reliable")
+func _start_tool() -> void:
+	# Empty: the component was let go while this was in flight.
+	if not _held.is_empty():
+		_mark_combo(_held.back())
+
+@rpc("any_peer", "call_local", "reliable")
 func _complete_tool(value: int) -> void:
 	# The component may have been let go while this was in flight: then the
 	# step just resets, like releasing early.
 	if _held.is_empty():
 		return
 	var component: int = _held.back()
+	_mark_combo(component)
+	_submit_step(Vector2i(component, value))
+
+func _mark_combo(component: int) -> void:
 	if not _used_in_combo.has(component):
 		_used_in_combo.append(component)
-	_submit_step(Vector2i(component, value))
 
 func _sync_held() -> void:
 	_set_held.rpc(NONE if _held.is_empty() else _held.back())
 
-## Host only.
+## Host only, from inside the player's RPC (it reads who sent it).
 func _submit_step(step: Vector2i) -> void:
+	if not GameState.game_running:
+		return
 	# Can't enter more steps than the target has; backspace to change one.
-	if GameState.game_running and submittedSeq.size() < correctSeq.size():
-		submittedSeq.append(step)
-		_set_submitted.rpc(submittedSeq)
+	if submittedSeq.size() >= correctSeq.size():
+		var sender := multiplayer.get_remote_sender_id()
+		_announce_full.rpc(sender if sender != 0 else multiplayer.get_unique_id())  # 0 = the host's own call
+		return
+	submittedSeq.append(step)
+	_set_submitted.rpc(submittedSeq)
 
 @rpc("any_peer", "call_local", "reliable")
 func _backspace() -> void:
@@ -264,6 +298,10 @@ func _set_sequence(seq: Array[Vector2i], threat_index: int, code: int) -> void:
 	current_threat = threats[threat_index] if threat_index >= 0 and threat_index < threats.size() else null
 	threat_changed.emit(current_threat)
 	sequence_changed.emit(correctSeq)
+
+@rpc("authority", "call_local", "reliable")
+func _announce_full(player_id: int) -> void:
+	sequence_full.emit(player_id == multiplayer.get_unique_id())
 
 @rpc("authority", "call_local", "reliable")
 func _announce_solved() -> void:

@@ -2,24 +2,24 @@
 
 [ext_resource type="Script" uid="uid://dksvq7y3gkxdu" path="res://scripts/level/level_config.gd" id="1_cfg"]
 [ext_resource type="Script" uid="uid://cvn0ykeg1tmei" path="res://scripts/level/button_def.gd" id="2_def"]
-[ext_resource type="Script" uid="uid://dxsyfvrevlr2r" path="res://scripts/level/threat_def.gd" id="3_tdef"]
-[ext_resource type="Resource" uid="uid://rc2hj0ctqbuy" path="res://tres/enemies/cat.tres" id="4_cat"]
-[ext_resource type="Resource" uid="uid://bcqpca6myt3jn" path="res://tres/enemies/dog.tres" id="5_dog"]
-[ext_resource type="Resource" uid="uid://cevlaph1ev8l2" path="res://tres/enemies/planet.tres" id="6_planet"]
-[ext_resource type="Resource" uid="uid://bfgw5aj8jo6c0" path="res://tres/tiles/component/catnip.tres" id="10_b0"]
-[ext_resource type="Resource" path="res://tres/tiles/component/fish.tres" id="10_b1"]
-[ext_resource type="Resource" path="res://tres/tiles/component/mouse.tres" id="10_b2"]
-[ext_resource type="Resource" uid="uid://cqi6udusb0mi1" path="res://tres/tiles/tools/swaft.tres" id="10_b3"]
-[ext_resource type="Resource" uid="uid://m1u4a4xdc4eh" path="res://tres/tutorial/level_3_tutorial.tres" id="90_tut"]
+[ext_resource type="Resource" uid="uid://c5cvwi67mtcvd" path="res://tres/tiles/component/bomb.tres" id="3_bomb"]
+[ext_resource type="Resource" path="res://tres/tiles/component/fish.tres" id="4_fish"]
+[ext_resource type="Resource" path="res://tres/tiles/component/nuclear.tres" id="5_nuc"]
+[ext_resource type="Resource" uid="uid://b3shf04o5cpyy" path="res://tres/tiles/component/battery.tres" id="6_bat"]
+[ext_resource type="Script" uid="uid://dxsyfvrevlr2r" path="res://scripts/level/threat_def.gd" id="7_tdef"]
+[ext_resource type="Resource" uid="uid://rc2hj0ctqbuy" path="res://tres/enemies/cat.tres" id="8_cat"]
+[ext_resource type="Resource" uid="uid://bcqpca6myt3jn" path="res://tres/enemies/dog.tres" id="9_dog"]
+[ext_resource type="Resource" uid="uid://cevlaph1ev8l2" path="res://tres/enemies/planet.tres" id="10_planet"]
 
 [resource]
 script = ExtResource("1_cfg")
 sequence_length = 4
-button_pool = Array[ExtResource("2_def")]([ExtResource("10_b0"), ExtResource("10_b1"), ExtResource("10_b2"), ExtResource("10_b3")])
-threats = Array[ExtResource("3_tdef")]([ExtResource("4_cat"), ExtResource("5_dog"), ExtResource("6_planet")])
+button_pool = Array[ExtResource("2_def")]([ExtResource("3_bomb"), ExtResource("4_fish"), ExtResource("5_nuc"), ExtResource("6_bat")])
+threats = Array[ExtResource("7_tdef")]([ExtResource("8_cat"), ExtResource("9_dog"), ExtResource("10_planet")])
 code_count = 3
-has_tutorial = true
-tutorial = ExtResource("90_tut")
+end_target = 120.0
 start_progress = 60.0
+drain_per_second = 0.65
 solve_reward = 30.0
 puzzle_time = 35.0
+timeout_penalty = 15.0

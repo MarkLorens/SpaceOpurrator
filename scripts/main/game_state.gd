@@ -29,6 +29,7 @@ const LEVELS: Array[LevelConfig] = [
 	preload("res://tres/level/level_5.tres"),
 	preload("res://tres/level/level_6.tres"),
 	preload("res://tres/level/level_7.tres"),
+	preload("res://tres/level/level_8.tres"),
 ]
 
 ## How long the host waits for the client to disconnect before closing anyway.
@@ -56,6 +57,9 @@ var run_solved := 0
 var run_time := 0.0
 ## Result of the level that just ended; decides whether Continue restarts or advances.
 var last_won := false
+## Debug menu cheats, set on both peers by DebugMenu and cleared when the session ends.
+var infinite_time := false  # the bar doesn't drain and puzzles don't time out
+var cheats_used := false  # this session's scores aren't submitted to Game Center
 var level: LevelConfig:
 	get: return LEVELS[level_index]
 ## Game room state, owned by the host and mirrored to the client.
@@ -309,6 +313,8 @@ func _reset_to_menu() -> void:
 	room_name = ""
 	ready_by_peer = {}
 	in_room = false
+	infinite_time = false
+	cheats_used = false
 
 	NetworkManager.leave()
 	role = Role.Type.NONE

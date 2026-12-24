@@ -12,3 +12,4 @@ icon = ExtResource("4_icon")
 unclick = ExtResource("2_unclick")
 click = ExtResource("3_click")
 sfx = ExtResource("9_sfx")
+sfx_volume_db = 22.0

@@ -8,9 +8,9 @@ extends Control
 @onready var choice: VBoxContainer = $CenterContainer/VBoxContainer
 @onready var host_button: TextureButton = $CenterContainer/VBoxContainer/HBoxContainer/HostButton
 @onready var join_button: TextureButton = $CenterContainer/VBoxContainer/HBoxContainer/JoinButton
-@onready var name_panel: VBoxContainer = $CenterContainer/NamePanel
-@onready var name_edit: LineEdit = $CenterContainer/NamePanel/NameEdit
-@onready var create_button: TextureButton = $CenterContainer/NamePanel/CreateButton
+@onready var name_panel: VBoxContainer = $CenterContainer/MarginContainer/NamePanel
+@onready var name_edit: LineEdit = $CenterContainer/MarginContainer/NamePanel/NameEdit
+@onready var create_button: TextureButton = $CenterContainer/MarginContainer/NamePanel/MarginContainer/CreateButton
 @onready var cancel_button: TextureButton = $CancelButton
 @onready var background : TextureRect = $Background
 

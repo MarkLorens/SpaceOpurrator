@@ -18,7 +18,7 @@ const FAIL_SOUNDS: Array[AudioStream] = [
 @export var dangerRatio: float = 0.2
 
 ## Max screen-pixel travel between press and release that still counts as a tap.
-@export var tap_max_distance: float = 20.0
+@export var tap_max_distance: float = TapArea.TAP_SLOP
 
 ## Bar tuning for this level. Only the host's copy drives the numbers.
 var cfg: LevelConfig = GameState.level
@@ -86,16 +86,17 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not GameState.game_running or not multiplayer.is_server():
 		return
-	# ProgressBar clamps value to [0, max_value] itself.
-	progress_bar.value -= cfg.drain_per_second * delta
 	GameState.run_time += delta
-	puzzleTimeLeft -= delta
+	if not GameState.infinite_time:
+		# ProgressBar clamps value to [0, max_value] itself.
+		progress_bar.value -= cfg.drain_per_second * delta
+		puzzleTimeLeft -= delta
 	if puzzleTimeLeft <= 0.0:
 		progress_bar.value -= cfg.timeout_penalty
 		PuzzleSolver.time_out()
 		puzzleTimeLeft = cfg.puzzle_time
 	if progress_bar.value <= 0.0:
-		_end_game.rpc(false, progress_bar.value, solved_count, GameState.run_solved, GameState.run_time)
+		end_level(false)
 		return
 	# ponytail: sends every frame; throttle to a fixed tick if bandwidth ever matters.
 	if GameState.client_level_ready:
@@ -125,12 +126,16 @@ func _request_solve() -> void:
 		progress_bar.value += cfg.solve_reward
 		puzzleTimeLeft = cfg.puzzle_time
 		if progress_bar.value >= cfg.end_target:
-			_end_game.rpc(true, progress_bar.value, solved_count, GameState.run_solved, GameState.run_time)
+			end_level(true)
 
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _sync_progress(value: float, max_value: float) -> void:
 	progress_bar.max_value = max_value
 	progress_bar.value = value
+
+## Host only.
+func end_level(won: bool) -> void:
+	_end_game.rpc(won, progress_bar.value, solved_count, GameState.run_solved, GameState.run_time)
 
 ## Host decides; both players stop and see the end screen.
 @rpc("authority", "call_local", "reliable")

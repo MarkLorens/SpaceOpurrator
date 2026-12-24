@@ -8,9 +8,9 @@ extends Resource
 @export var sequence_length := 3
 ## Components and tools this level uses; every one spawns on the control panel.
 ## Steps are a component on its own, or a component paired with a tool that has
-## a gesture. A button's value in the puzzle is its index here.
+## a gesture, on the other player's side of the panel. A button's value in the puzzle is its index here.
 @export var button_pool: Array[ButtonDef] = []
-## Chance that a step pairs its component with one of the usable tools.
+## Chance that a step is a tool + component pair.
 @export_range(0.0, 1.0) var combo_chance := 0.3
 ## Never used to build sequences. Each round shows one; with code cards, each
 ## also labels a row (the first MAX_CODE_ROWS threats).
@@ -41,6 +41,33 @@ extends Resource
 ## The tutorial card opens at the start of this level.
 func shows_tutorial() -> bool:
 	return has_tutorial and tutorial != null and not tutorial.pages.is_empty()
+
+
+## Which half of the board each button_pool entry goes on: 0 = left, 1 = right
+## (the two players' halves). Tools are dealt out evenly first, then components
+## even up the totals, so neither count differs by more than one between sides.
+## Depends only on the pool and the seed, so both peers, the panel layout and the
+## puzzle all agree without sending anything.
+func button_sides(seed_value: int) -> Array[int]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, "sides"])  # not the panel layout's stream
+	var tools: Array[int] = []
+	var components: Array[int] = []
+	for i in button_pool.size():
+		if button_pool[i]:
+			(tools if button_pool[i].is_tool() else components).append(i)
+	var sides: Array[int] = []
+	sides.resize(button_pool.size())
+	var counts := [0, 0]
+	for group: Array[int] in [tools, components]:
+		while not group.is_empty():
+			var i: int = group.pop_at(rng.randi_range(0, group.size() - 1))
+			var side := rng.randi_range(0, 1)
+			if counts[0] != counts[1]:
+				side = 0 if counts[0] < counts[1] else 1
+			sides[i] = side
+			counts[side] += 1
+	return sides
 
 
 ## Rows on a code card (the card art has three slots).
