@@ -101,16 +101,17 @@ func play_click() -> void:
 
 ## Plays a one-shot sound on a free voice; if all are busy, the oldest-started
 ## voice (the first) is reused.
-func play_sfx(stream: AudioStream) -> void:
+func play_sfx(stream: AudioStream, volume_db := 0.0) -> void:
 	if stream == null:
 		return
+	var voice := _sfx[0]
 	for p in _sfx:
 		if not p.playing:
-			p.stream = stream
-			p.play()
-			return
-	_sfx[0].stream = stream
-	_sfx[0].play()
+			voice = p
+			break
+	voice.stream = stream
+	voice.volume_db = volume_db  # always set: the voice may have played a boosted sound
+	voice.play()
 
 ## Lowers the music (true) or brings it back (false). Survives track changes,
 ## so switching to low-time music while ducked stays ducked.

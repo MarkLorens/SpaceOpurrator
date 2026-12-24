@@ -18,7 +18,7 @@ const FAIL_SOUNDS: Array[AudioStream] = [
 @export var dangerRatio: float = 0.2
 
 ## Max screen-pixel travel between press and release that still counts as a tap.
-@export var tap_max_distance: float = 20.0
+@export var tap_max_distance: float = TapArea.TAP_SLOP
 
 ## Bar tuning for this level. Only the host's copy drives the numbers.
 var cfg: LevelConfig = GameState.level

@@ -17,8 +17,13 @@ signal released(was_tap: bool)
 ## Released as a tap: barely moved, and quick enough (see tap_max_time).
 signal tapped
 
-## Max screen-pixel travel between press and release that still counts as a tap.
-@export var tap_max_distance := 20.0
+## How far (screen pixels) a finger may slide and still be tapping; about 3 mm on
+## an iPhone Pro. The camera only starts panning past this, so one touch is
+## either a tap or a pan, never both.
+const TAP_SLOP := 60.0
+
+## Max screen-pixel travel from the press that still counts as a tap.
+@export var tap_max_distance := TAP_SLOP
 ## Presses held longer than this (seconds) don't count as taps. 0 = no limit.
 @export var tap_max_time := 0.0
 ## While true, a pressing finger belongs to this button until it lifts: moving

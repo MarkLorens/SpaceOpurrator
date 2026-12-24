@@ -6,8 +6,10 @@ extends Node2D
 ## stretch (display size / texture size), so if that stretch changes, update the
 ## scale here, not the markers.
 ##
-## Both players shuffle the markers with GameState.session_seed, so they get the
-## same layout without sending positions.
+## Buttons are split evenly between the board's left and right halves (see
+## LevelConfig.button_sides), one half per player. Both players shuffle the
+## markers with GameState.session_seed, so they get the same layout without
+## sending positions.
 
 ## Shared by every button; the level's ButtonDefs supply what differs.
 @export var button_scene: PackedScene = preload("res://scenes/buttons/button.tscn")
@@ -24,6 +26,8 @@ extends Node2D
 ## innermost ones), so any tool + component pair fits on screen together. Tools
 ## spawn here first; components get whatever's left, plus every other panel.
 @export var tool_slots: Array[Marker2D] = []
+## World X between the two players' halves: both phones start centred on it.
+@export var board_middle_x := 5244.0
 
 func _ready() -> void:
 	# GameState sets the seed before loading the level on both peers.
@@ -37,44 +41,75 @@ func _spawn_buttons(seed_value: int, cfg: LevelConfig) -> void:
 	# and desync the layout between players.
 	var screen_w: float = ProjectSettings.get_setting("display/window/size/viewport_width")
 	
-	# Child order comes from the scene file, so it's the same on both peers.
-	var tool_spots: Array[Vector2] = []
-	var spots: Array[Vector2] = []
+	# Free panels per side (0 = left, 1 = right). Child order comes from the
+	# scene file, so it's the same on both peers.
+	var tool_spots: Array[Array] = [[], []]
+	var spots: Array[Array] = [[], []]
 	for marker in get_children():
 		if marker == next_slot_left or marker == next_slot_right:
 			continue
 		var pos: Vector2 = marker.global_position
 		if absf(pos.x - roundf(pos.x / screen_w) * screen_w) >= button_radius:
-			(tool_spots if tool_slots.has(marker) else spots).append(pos)
-
-	# Pool indices, tools first so they claim the tool spots.
-	var pool := cfg.button_pool
-	var order: Array[int] = []
-	order.assign(range(pool.size()).filter(func(i: int) -> bool: return pool[i] and pool[i].is_tool()))
-	var claimed := mini(order.size(), tool_spots.size())
-	if order.size() > tool_spots.size():
-		push_warning("ControlPanelGrid: %d tools but %d tool slots; the rest spawn anywhere" % [order.size(), tool_spots.size()])
-	order.append_array(range(pool.size()).filter(func(i: int) -> bool: return pool[i] and not pool[i].is_tool()))
+			var side := 0 if pos.x < board_middle_x else 1
+			(tool_spots if tool_slots.has(marker) else spots)[side].append(pos)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	_shuffle(tool_spots, rng)
-	spots.append_array(tool_spots.slice(claimed))  # unclaimed tool spots are open to anyone
-	_shuffle(spots, rng)
-	var placed := tool_spots.slice(0, claimed)  # tools, in order's order
-	placed.append_array(spots)
+	for side in 2:
+		_shuffle(tool_spots[side], rng)
+		_shuffle(spots[side], rng)
 
-	# The puzzle already assumes every pool button is on the panel.
-	if placed.size() < order.size():
-		push_error("ControlPanelGrid: only %d usable panels for %d buttons; add markers" % [placed.size(), order.size()])
-	
-	for i in mini(order.size(), placed.size()):
-		var button := button_scene.instantiate()
-		button.btnValue = order[i]
-		button.def = pool[order[i]]
-		button.art_scale = scale  # item art is drawn at the panel texture's resolution
-		button.position = placed[i]
-		get_parent().add_child.call_deferred(button)
+	var pool := cfg.button_pool
+	var sides := cfg.button_sides(seed_value)
+	var tools: Array[int] = []
+	var components: Array[int] = []
+	for i in pool.size():
+		if pool[i]:
+			(tools if pool[i].is_tool() else components).append(i)
+
+	# Tools first so they claim the tool spots.
+	var tool_positions: Array[Array] = [[], []]
+	for i in tools:
+		var side := sides[i]
+		if tool_spots[side].is_empty():
+			push_warning("ControlPanelGrid: more tools than tool slots on side %d; the rest spawn anywhere on it" % side)
+		var from: Array = spots[side] if tool_spots[side].is_empty() else tool_spots[side]
+		if from.is_empty():
+			push_error("ControlPanelGrid: no panel left on side %d; add markers" % side)
+			continue
+		var pos: Vector2 = from.pop_back()
+		tool_positions[side].append(pos)
+		_place_button(i, pool[i], pos)
+
+	# Components get any panel left on their side. Ones less than a phone's width
+	# from the other side's tools are a last resort: a player could pan until both
+	# are on their own phone and do the pair alone.
+	for side in 2:
+		var near: Array = []
+		var far: Array = []
+		for pos: Vector2 in spots[side] + tool_spots[side]:
+			var reachable := tool_positions[1 - side].any(func(tool_pos: Vector2) -> bool:
+				return absf(pos.x - tool_pos.x) < screen_w)
+			(near if reachable else far).append(pos)
+		_shuffle(near, rng)
+		_shuffle(far, rng)
+		var free := near + far  # taken from the back
+		for i in components:
+			if sides[i] != side:
+				continue
+			# The puzzle already assumes every pool button is on the panel.
+			if free.is_empty():
+				push_error("ControlPanelGrid: no panel left on side %d; add markers" % side)
+				break
+			_place_button(i, pool[i], free.pop_back())
+
+func _place_button(value: int, def: ButtonDef, pos: Vector2) -> void:
+	var button := button_scene.instantiate()
+	button.btnValue = value
+	button.def = def
+	button.art_scale = scale  # item art is drawn at the panel texture's resolution
+	button.position = pos
+	get_parent().add_child.call_deferred(button)
 
 ## Fisher-Yates with the shared rng (Array.shuffle() isn't seedable).
 func _shuffle(values: Array, rng: RandomNumberGenerator) -> void:

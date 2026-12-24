@@ -21,7 +21,12 @@ const BRACKET_WIDTH := 0.5
 ## Tool icons in a tool + component step, relative to symbol_size.
 @export var tool_scale := 1.0
 
+## How far the row jolts sideways when a step doesn't fit (see _on_sequence_full).
+const SHAKE_DISTANCE := 24.0
+
 @onready var row: HBoxContainer = $Symbols
+@onready var _rest_x := position.x
+var _shake: Tween
 
 func _ready() -> void:
 	if source == Source.TARGET:
@@ -30,6 +35,19 @@ func _ready() -> void:
 	elif source == Source.SUBMITTED:
 		PuzzleSolver.submitted_changed.connect(show_sequence)
 		show_sequence(PuzzleSolver.submittedSeq)
+		PuzzleSolver.sequence_full.connect(_on_sequence_full)
+
+## The entered sequence is full: shake it on both phones (it may only be on the
+## other player's screen) and buzz the phone that tapped.
+func _on_sequence_full(mine: bool) -> void:
+	if mine:
+		Haptics.error()
+	if _shake:
+		_shake.kill()
+	position.x = _rest_x
+	_shake = create_tween()
+	for offset: float in [SHAKE_DISTANCE, -SHAKE_DISTANCE, SHAKE_DISTANCE / 2, -SHAKE_DISTANCE / 2, 0.0]:
+		_shake.tween_property(self, "position:x", _rest_x + offset, 0.05)
 
 func show_sequence(seq: Array[Vector2i]) -> void:
 	# Keep the row centred on this node's y (symbol_size may change between calls).

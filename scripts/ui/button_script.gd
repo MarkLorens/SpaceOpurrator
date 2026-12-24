@@ -14,8 +14,9 @@ const BATTERY_FRAMES: Array[Texture2D] = [
 ## Gap between the panel's top edge and the battery, in panel-art pixels.
 const BATTERY_GAP := 12.0
 
-## Longer presses on a component are holds (waiting for a tool), not taps.
-const COMPONENT_TAP_MAX_TIME := 0.4
+## Longer presses on a component are holds (waiting for a tool), not taps. Only
+## in levels with tools; without any, a press of any length is a tap.
+const COMPONENT_TAP_MAX_TIME := 0.8
 
 ## Set by ControlPanelGrid before the button enters the tree.
 var btnValue := 0  # index in the level's button_pool
@@ -39,7 +40,7 @@ func _ready() -> void:
 	# is recorded by hold/release (components) or the gesture (tools).
 	pressed.connect(func() -> void:
 		if def:
-			AudioManager.play_sfx(def.sfx))
+			AudioManager.play_sfx(def.sfx, def.sfx_volume_db))
 
 	if def and def.is_tool():
 		_setup_tool()
@@ -47,7 +48,7 @@ func _ready() -> void:
 		_setup_component()
 
 func _setup_component() -> void:
-	tap_max_time = COMPONENT_TAP_MAX_TIME
+	tap_max_time = COMPONENT_TAP_MAX_TIME if GameState.level.has_tools() else 0.0
 	pressed.connect(Haptics.impact_medium)
 	pressed.connect(func() -> void: PuzzleSolver.hold_component(btnValue))
 	released.connect(func(was_tap: bool) -> void: PuzzleSolver.release_component(btnValue, was_tap))
