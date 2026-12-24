@@ -1,6 +1,8 @@
 #!/bin/bash
 # Builds ios/plugins/bonjour.{debug,release}.xcframework (device + simulator, arm64).
-# Usage: GODOT_SRC=/path/to/godot-4.7.2-stable-checkout SCONS=/path/to/scons ./build.sh
+# Usage: GODOT_SRC=/path/to/godot-4.8-stable-checkout SCONS=/path/to/scons ./build.sh
+# GODOT_SRC must match the editor/export-template version exactly: the plugin links
+# against engine internals, so a mismatch fails at link time in Xcode.
 # Godot generates a few headers the plugin includes; requested one at a time from scons on demand.
 set -euo pipefail
 : "${GODOT_SRC:?set GODOT_SRC to a Godot source checkout matching the editor version}"

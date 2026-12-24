@@ -46,7 +46,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8235294, 0.5803922, 1)
 theme_override_fonts/font = ExtResource("2_53v5j")
 theme_override_font_sizes/font_size = 130
-text = "LEVEL COMPLETED"
+text = "LEVEL XX CLEARED"
 horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1149953745]
@@ -146,17 +146,17 @@ grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 0.8235294, 0.5803922, 1)
 theme_override_fonts/font = ExtResource("2_53v5j")
 theme_override_font_sizes/font_size = 130
-text = "MISSION SUCCESS"
+text = "GAME OVER"
 horizontal_alignment = 1
 
 [node name="Stats" type="VBoxContainer" parent="FinalPanel" unique_id=664006213]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.534
-anchor_top = 0.36
+anchor_top = 0.34
 anchor_right = 0.534
-anchor_bottom = 0.36
-theme_override_constants/separation = 50
+anchor_bottom = 0.34
+theme_override_constants/separation = 30
 
 [node name="StatsLabel" type="RichTextLabel" parent="FinalPanel/Stats" unique_id=2054178944]
 layout_mode = 2
@@ -168,10 +168,34 @@ theme_override_fonts/bold_font = ExtResource("2_53v5j")
 theme_override_font_sizes/normal_font_size = 60
 theme_override_font_sizes/bold_font_size = 60
 bbcode_enabled = true
-text = "Targets destroyed :  [b]0[/b]
-Time elapsed :  [b]00:00[/b]"
+text = "Levels cleared :  [b]0[/b]
+Highest record :  [b]0[/b]"
 fit_content = true
 autowrap_mode = 0
+
+[node name="PlayAgainButton" type="TextureButton" parent="FinalPanel/Stats" unique_id=1948273615]
+texture_filter = 1
+custom_minimum_size = Vector2(615, 150)
+layout_mode = 2
+size_flags_horizontal = 0
+texture_normal = ExtResource("3_e4cmn")
+texture_pressed = ExtResource("4_dlhjq")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="Label" type="Label" parent="FinalPanel/Stats/PlayAgainButton" unique_id=1492837461]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.8235294, 0.5803922, 1)
+theme_override_fonts/font = ExtResource("2_53v5j")
+theme_override_font_sizes/font_size = 66
+text = "PLAY AGAIN"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="MenuButton" type="TextureButton" parent="FinalPanel/Stats" unique_id=530021336]
 texture_filter = 1
@@ -207,5 +231,5 @@ grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 0.8235294, 0.5803922, 1)
 theme_override_fonts/font = ExtResource("2_53v5j")
 theme_override_font_sizes/font_size = 66
-text = "PLANET X67-MEWPUR WAS CONQUERED"
+text = "NEW RECORD!"
 horizontal_alignment = 1

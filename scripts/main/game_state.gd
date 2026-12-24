@@ -19,7 +19,8 @@ const GAME_ROOM := "res://scenes/ui/game_room.tscn"
 ## Shown between the game room and level 1; it calls enter_level() when done.
 const LOADING := "res://scenes/ui/loading_screen.tscn"
 
-## Every level shares this scene; what differs lives in LEVELS.
+## Every level shares this scene; what differs lives in LEVELS. The last entry
+## repeats for every level after it, with a new layout and new sequences each time.
 const LEVEL := "res://scenes/levels/level.tscn"
 const LEVELS: Array[LevelConfig] = [
 	preload("res://tres/level/level_1.tres"),
@@ -29,7 +30,18 @@ const LEVELS: Array[LevelConfig] = [
 	preload("res://tres/level/level_5.tres"),
 	preload("res://tres/level/level_6.tres"),
 	preload("res://tres/level/level_7.tres"),
+	preload("res://tres/level/level_8.tres"),
+	preload("res://tres/level/level_9.tres"),
+	preload("res://tres/level/level_10.tres"),
+	preload("res://tres/level/level_11.tres"),
+	preload("res://tres/level/level_12.tres"),
+	preload("res://tres/level/level_13.tres"),
+	preload("res://tres/level/level_14.tres"),
+	preload("res://tres/level/level_15.tres"),
+	preload("res://tres/level/level_16.tres"),
+	preload("res://tres/level/level_17.tres"),
 ]
+const SETTINGS_PATH := "user://settings.cfg"
 
 ## How long the host waits for the client to disconnect before closing anyway.
 const CLIENT_LEAVE_TIMEOUT := 2.0
@@ -54,10 +66,15 @@ var level_index := 0
 ## shown on the final win screen. Counted by the hud, reset when a run starts.
 var run_solved := 0
 var run_time := 0.0
+## True if the player set a new local highest_level during the current run.
+var new_record := false
 ## Result of the level that just ended; decides whether Continue restarts or advances.
 var last_won := false
+## Debug menu cheats, set on both peers by DebugMenu and cleared when the session ends.
+var infinite_time := false  # the bar doesn't drain and puzzles don't time out
+var cheats_used := false  # this session's scores aren't submitted to Game Center or kept as a record
 var level: LevelConfig:
-	get: return LEVELS[level_index]
+	get: return LEVELS[mini(level_index, LEVELS.size() - 1)]
 ## Game room state, owned by the host and mirrored to the client.
 var room_name := ""
 var ready_by_peer := {}  # peer id -> bool; one entry per connected player
@@ -143,6 +160,7 @@ func start_game() -> void:
 	if can_start():
 		run_solved = 0
 		run_time = 0.0
+		new_record = false
 		start_level(0, true)  # via the loading screen
 
 
@@ -207,7 +225,7 @@ func slots_swapped() -> bool:
 
 
 func has_next_level() -> bool:
-	return level_index + 1 < LEVELS.size()
+	return true
 
 
 ## Either player, from the end screen: next level after a win, back to level 1
@@ -225,6 +243,7 @@ func _request_continue() -> void:
 		# A loss restarts the whole run from level 1, totals included.
 		run_solved = 0
 		run_time = 0.0
+		new_record = false
 		start_level(0)
 	elif has_next_level():
 		start_level(level_index + 1)
@@ -242,6 +261,30 @@ func _load_level(index: int, seed_value: int, show_loading: bool) -> void:
 		_change_scene(LOADING)  # the loading screen calls enter_level() when it finishes
 	else:
 		enter_level()
+
+
+## Local personal best (levels cleared) stored in user://settings.cfg.
+func load_highest_level() -> int:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	return int(cfg.get_value("records", "highest_level", 0))
+
+
+## Records a cleared level count locally if it beats the stored personal best.
+## Preserves other sections (e.g. [audio]) in user://settings.cfg. Not once debug
+## cheats were used.
+func record_level_cleared(cleared: int) -> bool:
+	if cheats_used:
+		return false
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	var best := int(cfg.get_value("records", "highest_level", 0))
+	if cleared > best:
+		cfg.set_value("records", "highest_level", cleared)
+		cfg.save(SETTINGS_PATH)
+		new_record = true
+		return true
+	return false
 
 
 ## Switches to the level chosen by _load_level. Both peers run the same fixed-
@@ -306,9 +349,12 @@ func _reset_to_menu() -> void:
 	game_running = false
 	session_seed = 0
 	level_index = 0
+	new_record = false
 	room_name = ""
 	ready_by_peer = {}
 	in_room = false
+	infinite_time = false
+	cheats_used = false
 
 	NetworkManager.leave()
 	role = Role.Type.NONE

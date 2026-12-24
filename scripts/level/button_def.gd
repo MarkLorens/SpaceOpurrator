@@ -17,6 +17,8 @@ enum Kind { COMPONENT, TOOL }
 @export var click: Texture2D
 ## Played on the phone that tapped it.
 @export var sfx: AudioStream
+## Evens out recordings that are much quieter or louder than the rest.
+@export_range(-24.0, 24.0, 0.5, "suffix:dB") var sfx_volume_db := 0.0
 ## Tools only: what the player does on the tool while a component is held.
 ## A tool without one can't complete a step (and random puzzles skip it).
 @export var gesture: ButtonGesture

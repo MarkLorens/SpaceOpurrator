@@ -9,7 +9,7 @@ extends Control
 @export var intro_hold_time := 2.0
 
 @onready var play_button: TextureButton = $Column/PlayButton
-## Opens Game Center's list of every leaderboard (native "Leaderboards" plugin, iOS only).
+## Opens the "levels_cleared" Game Center leaderboard (GameCenterKit, iOS only).
 @onready var leaderboard_button: TextureButton = $LeaderboardButton
 @onready var characters: TextureRect = $Characters
 @onready var intro_label: Label = $Label
@@ -22,9 +22,12 @@ func _ready() -> void:
 	bob.tween_property(characters, "position:y", bob_height, bob_time).as_relative()
 	intro_label.position.x += get_viewport_rect().size.x  # waits off-screen right
 	play_button.pressed.connect(_play_intro)
-	leaderboard_button.visible = Engine.has_singleton("Leaderboards")
+	leaderboard_button.visible = Engine.has_singleton("GameCenterKit")
 	if leaderboard_button.visible:
-		leaderboard_button.pressed.connect(Engine.get_singleton("Leaderboards").show_all)
+		var game_center := Engine.get_singleton("GameCenterKit")
+		leaderboard_button.pressed.connect(game_center.show_leaderboard.bind("levels_cleared"))
+		game_center.panel_failed.connect(func(panel: String, error: String) -> void:
+			print("Game Center panel failed: ", panel, " ", error))
 		# The volume bar slides out over this spot; step aside while it's open.
 		$VolumeControl/Bar.visibility_changed.connect(func() -> void:
 			leaderboard_button.visible = not $VolumeControl/Bar.visible)

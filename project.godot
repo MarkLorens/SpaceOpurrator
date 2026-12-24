@@ -12,11 +12,11 @@ config_version=5
 
 config/name="SpaceOpurraider"
 run/main_scene="uid://bqxk8h2m5t7yf"
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0.34117648, 0.34117648, 0.34117648, 0)
 boot_splash/use_filter=false
 boot_splash/image="uid://bei4wf721dxhi"
-config/icon="uid://dy22s6erq0kng"
+config/icon="res://assets/app_icon_1024.png"
 
 [autoload]
 
@@ -24,6 +24,7 @@ NetworkManager="*uid://cdd5jm0apwsmk"
 GameState="*uid://bbk1if4dggjc5"
 PuzzleSolver="*uid://b16wdruviytax"
 AudioManager="*res://scenes/audio_manager.tscn"
+DebugMenu="*res://scripts/main/debug_menu.gd"
 
 [display]
 
@@ -32,6 +33,8 @@ window/size/viewport_height=1206
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
+window/ios/hide_home_indicator=false
+window/ios/suppress_ui_gesture=true
 
 [editor_plugins]
 
