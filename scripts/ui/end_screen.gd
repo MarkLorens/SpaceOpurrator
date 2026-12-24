@@ -1,15 +1,13 @@
 extends Control
 ## Shown on both players when a level ends (bar full = win, bar empty = loss).
-## Win with levels left: Next Level. Loss: Play Again (back to level 1). Either
-## player can press Continue; the host decides. Winning the last level swaps to
-## FinalPanel: whole-run stats and Back to Menu.
+## Win: CenterContainer with Next Level / Exit (endless progression). Loss:
+## FinalPanel as GAME OVER with levels cleared, personal best, Play Again, and
+## Back to Menu. Either player can press Next Level or Play Again; the host decides.
 ## Its process_mode is ALWAYS (set in the scene) so the buttons work while the
 ## tree is paused.
 
 const BG_LEVEL_COMPLETE := preload("res://assets/ui/backgrounds/level_complete.png")
 const BG_GAME_WIN := preload("res://assets/ui/backgrounds/game_win.png")
-const BG_FAILED := preload("res://assets/ui/backgrounds/main_bg.png")
-const PLANET_SYLLABLES := ["MEW", "PUR", "ZOR", "KIT", "NYA", "FLUF", "TOR", "BUL", "WHIS", "KER"]
 
 @onready var background: TextureRect = $Background
 @onready var level_panel: Control = $CenterContainer
@@ -21,12 +19,14 @@ const PLANET_SYLLABLES := ["MEW", "PUR", "ZOR", "KIT", "NYA", "FLUF", "TOR", "BU
 @onready var exit_button: TextureButton = $CenterContainer/VBoxContainer/Buttons/ExitButton
 @onready var final_panel: Control = $FinalPanel
 @onready var stats_label: RichTextLabel = $FinalPanel/Stats/StatsLabel
+@onready var play_again_button: TextureButton = $FinalPanel/Stats/PlayAgainButton
 @onready var menu_button: TextureButton = $FinalPanel/Stats/MenuButton
 @onready var planet_label: Label = $FinalPanel/PlanetLabel
 
 func _ready() -> void:
 	hide()
 	continue_button.pressed.connect(GameState.request_continue)
+	play_again_button.pressed.connect(GameState.request_continue)
 	exit_button.pressed.connect(_leave)
 	menu_button.pressed.connect(_leave)
 
@@ -34,30 +34,26 @@ func _leave() -> void:
 	get_tree().paused = false
 	GameState.leave_game()
 
-## solved: this level. run_solved / run_time: the whole run, for the final screen.
-func show_result(won: bool, solved: int, run_solved: int, run_time: float) -> void:
-	var final_win := won and not GameState.has_next_level()
-	_submit_scores(won)
-	level_panel.visible = not final_win
-	final_panel.visible = final_win
-	if final_win:
-		background.texture = BG_GAME_WIN
-		var secs := int(run_time)
-		stats_label.text = "Targets destroyed :  [b]%d[/b]\nTime elapsed :  [b]%02d:%02d[/b]" \
-				% [run_solved, floori(run_time / 60.0), secs % 60]
-		planet_label.text = "PLANET %s WAS CONQUERED" % _planet_name()
-	elif won:
+## solved: this level. run_solved / run_time: kept in the RPC signature for whole-run stats.
+func show_result(won: bool, solved: int, _run_solved: int, _run_time: float) -> void:
+	level_panel.visible = won
+	final_panel.visible = not won
+	subtitle_label.visible = false
+	if won:
+		GameState.record_level_cleared(GameState.level_index + 1)
+		_submit_scores(true)
 		background.texture = BG_LEVEL_COMPLETE
 		# level_index is 0-based and only advances when Next Level starts the next one.
-		title_label.text = "LEVEL %d CLEARED" % (GameState.level_index + 1)
+		title_label.text = "LEVEL %d COMPLETED" % (GameState.level_index + 1)
 		continue_label.text = "NEXT LEVEL"
 		score_label.text = "[b]%d[/b] targets were destroyed" % solved
 	else:
-		background.texture = BG_FAILED
-		title_label.text = "MISSION FAILED"
-		continue_label.text = "PLAY AGAIN"
-		score_label.text = "Only [b]%d[/b] targets were destroyed" % solved
-	subtitle_label.visible = not won
+		background.texture = BG_GAME_WIN
+		var cleared := GameState.level_index
+		var best := GameState.load_highest_level()
+		stats_label.text = "Levels cleared :  [b]%d[/b]\nHighest record :  [b]%d[/b]" % [cleared, best]
+		planet_label.text = "NEW RECORD!"
+		planet_label.visible = GameState.new_record
 	show()
 	get_tree().paused = true
 
@@ -70,12 +66,3 @@ func _submit_scores(won: bool) -> void:
 	if not game_center.is_authenticated():
 		return
 	game_center.submit_score("levels_cleared", GameState.level_index + 1)
-
-## Built from the level's shared seed, so both players see the same name.
-func _planet_name() -> String:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = GameState.session_seed
-	var planet := "%s%d-" % [char(rng.randi_range(65, 90)), rng.randi_range(10, 99)]
-	for i in rng.randi_range(2, 3):
-		planet += PLANET_SYLLABLES[rng.randi() % PLANET_SYLLABLES.size()]
-	return planet

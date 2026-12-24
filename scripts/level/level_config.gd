@@ -36,6 +36,8 @@ extends Resource
 ## Seconds to solve the current puzzle before losing timeout_penalty.
 @export var puzzle_time := 10.0
 @export var timeout_penalty := 10.0
+## Progress lost on a wrong claw submission (0.0 disables penalty).
+@export var fail_penalty := 0.0
 
 
 ## The tutorial card opens at the start of this level.
