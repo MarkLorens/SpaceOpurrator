@@ -1,7 +1,8 @@
 class_name LevelConfig
 extends Resource
 ## Everything that changes between levels. One .tres per level, listed in
-## GameState.LEVELS; the level scene itself is shared.
+## GameState.LEVELS (the last one repeats forever); the level scene itself is
+## shared.
 
 @export_group("Puzzle")
 ## Steps in each sequence.

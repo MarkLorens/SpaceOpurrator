@@ -10,9 +10,7 @@ extends CanvasLayer
 ## Using it blocks Game Center scores and the saved record until the session ends
 ## (GameState.cheats_used).
 
-## Endless levels to offer after the handmade ones: the first, and the first at
-## full difficulty (see GameState._build_endless_level).
-const ENDLESS_LEVELS: Array[int] = [9, 17]
+const LEVELS_PER_ROW := 6
 const BUTTON_SIZE := Vector2(220, 150)
 const FONT_SIZE := 48
 const BUTTON_COLORS := {
@@ -198,12 +196,12 @@ func _build_ui() -> void:
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(_info)
 
-	var levels := _add_row(rows)
-	for i in GameState.LEVELS.size():
+	# One past the list too, to see the last level repeat.
+	var levels: HBoxContainer
+	for i in GameState.LEVELS.size() + 1:
+		if i % LEVELS_PER_ROW == 0:
+			levels = _add_row(rows)
 		_add_level_button(levels, i + 1)
-	var endless := _add_row(rows)
-	for number in ENDLESS_LEVELS:
-		_add_level_button(endless, number)
 
 	var cheats := _add_row(rows)
 	_time_button = _add_button(cheats, "", func() -> void:

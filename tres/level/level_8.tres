@@ -7,7 +7,7 @@
 [ext_resource type="Resource" path="res://tres/tiles/component/switch.tres" id="5_switch"]
 [ext_resource type="Resource" path="res://tres/tiles/component/tnt.tres" id="6_tnt"]
 [ext_resource type="Resource" path="res://tres/tiles/component/rocket.tres" id="7_rocket"]
-[ext_resource type="Resource" path="res://tres/tiles/component/nuclear.tres" id="8_nuc"]
+[ext_resource type="Resource" uid="uid://b0jet7gg8lhuu" path="res://tres/tiles/component/nuclear.tres" id="8_nuc"]
 [ext_resource type="Resource" uid="uid://cbpdsg3h4sgcl" path="res://tres/tiles/tools/engine.tres" id="9_engine"]
 [ext_resource type="Resource" uid="uid://cqi6udusb0mi1" path="res://tres/tiles/tools/swaft.tres" id="10_swaft"]
 [ext_resource type="Resource" uid="uid://bk0ba60dhn41o" path="res://tres/tiles/tools/yarn.tres" id="11_yarn"]
