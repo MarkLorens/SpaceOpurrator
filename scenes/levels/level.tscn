@@ -140,6 +140,7 @@ position = Vector2(9480, 620)
 
 [node name="SequencedDone" parent="." unique_id=2145105100 instance=ExtResource("13_dnkej")]
 position = Vector2(4650, 161)
+max_width = 942.0
 
 [node name="Symbols" parent="SequencedDone" index="0" unique_id=547186959]
 offset_right = 942.0
