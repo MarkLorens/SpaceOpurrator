@@ -47,6 +47,9 @@ func shows_tutorial() -> bool:
 ## Which half of the board each button_pool entry goes on: 0 = left, 1 = right
 ## (the two players' halves). Tools are dealt out evenly first, then components
 ## even up the totals, so neither count differs by more than one between sides.
+## With an odd total, the extra button goes to a random side, unless both have
+## tools and one has more: then that one, as fewer panels across from it are in
+## reach of all its tools (see ControlPanelGrid.max_combo_distance).
 ## Depends only on the pool and the seed, so both peers, the panel layout and the
 ## puzzle all agree without sending anything.
 func button_sides(seed_value: int) -> Array[int]:
@@ -60,14 +63,20 @@ func button_sides(seed_value: int) -> Array[int]:
 	var sides: Array[int] = []
 	sides.resize(button_pool.size())
 	var counts := [0, 0]
+	var tool_counts := [0, 0]
 	for group: Array[int] in [tools, components]:
 		while not group.is_empty():
 			var i: int = group.pop_at(rng.randi_range(0, group.size() - 1))
 			var side := rng.randi_range(0, 1)
 			if counts[0] != counts[1]:
 				side = 0 if counts[0] < counts[1] else 1
+			elif group == components and components.is_empty() \
+					and tool_counts.min() > 0 and tool_counts[0] != tool_counts[1]:
+				side = 0 if tool_counts[0] > tool_counts[1] else 1
 			sides[i] = side
 			counts[side] += 1
+			if button_pool[i].is_tool():
+				tool_counts[side] += 1
 	return sides
 
 

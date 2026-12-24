@@ -28,6 +28,9 @@ extends Node2D
 @export var tool_slots: Array[Marker2D] = []
 ## World X between the two players' halves: both phones start centred on it.
 @export var board_middle_x := 5244.0
+## Furthest (world pixels) a component should be from a tool it can pair with:
+## one panel short of the widest gap on the board.
+@export var max_combo_distance := 3861.0
 
 func _ready() -> void:
 	# GameState sets the seed before loading the level on both peers.
@@ -81,19 +84,27 @@ func _spawn_buttons(seed_value: int, cfg: LevelConfig) -> void:
 		tool_positions[side].append(pos)
 		_place_button(i, pool[i], pos)
 
-	# Components get any panel left on their side. Ones less than a phone's width
-	# from the other side's tools are a last resort: a player could pan until both
-	# are on their own phone and do the pair alone.
+	# Components get any panel left on their side that's in reach of every tool
+	# across the board. Failing that, one that's too far. Ones less than a phone's
+	# width from a tool are a last resort: a player could pan until both are on
+	# their own phone and do the pair alone.
 	for side in 2:
 		var near: Array = []
 		var far: Array = []
+		var in_reach: Array = []
 		for pos: Vector2 in spots[side] + tool_spots[side]:
-			var reachable := tool_positions[1 - side].any(func(tool_pos: Vector2) -> bool:
-				return absf(pos.x - tool_pos.x) < screen_w)
-			(near if reachable else far).append(pos)
+			var gaps := tool_positions[1 - side].map(func(tool_pos: Vector2) -> float:
+				return absf(pos.x - tool_pos.x))
+			if gaps.any(func(gap: float) -> bool: return gap < screen_w):
+				near.append(pos)
+			elif gaps.any(func(gap: float) -> bool: return gap > max_combo_distance):
+				far.append(pos)
+			else:
+				in_reach.append(pos)
 		_shuffle(near, rng)
 		_shuffle(far, rng)
-		var free := near + far  # taken from the back
+		_shuffle(in_reach, rng)
+		var free := near + far + in_reach  # taken from the back
 		for i in components:
 			if sides[i] != side:
 				continue
