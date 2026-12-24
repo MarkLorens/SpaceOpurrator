@@ -43,11 +43,6 @@ func shows_tutorial() -> bool:
 	return has_tutorial and tutorial != null and not tutorial.pages.is_empty()
 
 
-## At least one tool, so holding a component can mean "waiting for a tool".
-func has_tools() -> bool:
-	return button_pool.any(func(def: ButtonDef) -> bool: return def and def.is_tool())
-
-
 ## Which half of the board each button_pool entry goes on: 0 = left, 1 = right
 ## (the two players' halves). Tools are dealt out evenly first, then components
 ## even up the totals, so neither count differs by more than one between sides.

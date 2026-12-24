@@ -1,7 +1,7 @@
 extends TapArea
 ## A control-panel button. Components tell PuzzleSolver when they're held and
-## released (a quick tap is a plain step); tools run their def's gesture, which
-## only makes progress while some component is held.
+## released (a plain step, unless a tool was started meanwhile); tools run their
+## def's gesture, which only makes progress while some component is held.
 
 ## Tool gesture progress, empty to full.
 const BATTERY_FRAMES: Array[Texture2D] = [
@@ -13,10 +13,6 @@ const BATTERY_FRAMES: Array[Texture2D] = [
 ]
 ## Gap between the panel's top edge and the battery, in panel-art pixels.
 const BATTERY_GAP := 12.0
-
-## Longer presses on a component are holds (waiting for a tool), not taps. Only
-## in levels with tools; without any, a press of any length is a tap.
-const COMPONENT_TAP_MAX_TIME := 0.8
 
 ## Set by ControlPanelGrid before the button enters the tree.
 var btnValue := 0  # index in the level's button_pool
@@ -48,7 +44,6 @@ func _ready() -> void:
 		_setup_component()
 
 func _setup_component() -> void:
-	tap_max_time = COMPONENT_TAP_MAX_TIME if GameState.level.has_tools() else 0.0
 	pressed.connect(Haptics.impact_medium)
 	pressed.connect(func() -> void: PuzzleSolver.hold_component(btnValue))
 	released.connect(func(was_tap: bool) -> void: PuzzleSolver.release_component(btnValue, was_tap))
@@ -56,7 +51,9 @@ func _setup_component() -> void:
 func _setup_tool() -> void:
 	# While armed, the gesture's own ticks are the feedback; otherwise just the press.
 	pressed.connect(func() -> void:
-		if not gesture or not gesture.armed:
+		if gesture and gesture.armed:
+			PuzzleSolver.start_tool()
+		else:
 			Haptics.impact_light())
 	if not def.gesture:
 		return  # no gesture yet: this tool can't complete a step
@@ -70,7 +67,10 @@ func _setup_tool() -> void:
 	_on_held_component_changed(PuzzleSolver.held_component)
 
 func _on_held_component_changed(value: int) -> void:
+	var was_armed := gesture.armed
 	gesture.armed = value != PuzzleSolver.NONE
+	if gesture.armed and not was_armed and _finger != -1:
+		PuzzleSolver.start_tool()  # already on the tool when the component went down
 	# Only while armed: otherwise a drag from this tool still pans the board.
 	keep_drags = gesture.armed and gesture.uses_drags()
 	grab_margin = gesture.grab_margin

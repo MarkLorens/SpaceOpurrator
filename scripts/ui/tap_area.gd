@@ -14,7 +14,7 @@ signal pressed
 signal finger_moved(screen_pos: Vector2)
 ## That finger lifted, or moved too far and turned into a drag (was_tap false).
 signal released(was_tap: bool)
-## Released as a tap: barely moved, and quick enough (see tap_max_time).
+## Released as a tap: barely moved, however long the press.
 signal tapped
 
 ## How far (screen pixels) a finger may slide and still be tapping; about 3 mm on
@@ -24,8 +24,6 @@ const TAP_SLOP := 60.0
 
 ## Max screen-pixel travel from the press that still counts as a tap.
 @export var tap_max_distance := TAP_SLOP
-## Presses held longer than this (seconds) don't count as taps. 0 = no limit.
-@export var tap_max_time := 0.0
 ## While true, a pressing finger belongs to this button until it lifts: moving
 ## doesn't cancel the press, and the board doesn't pan. Turning it on mid-press
 ## keeps that finger too (as long as it hasn't already become a drag).
@@ -51,7 +49,6 @@ static var locked := false
 ## Where the current press started, in screen pixels.
 var press_position := Vector2.ZERO
 var _finger := -1  # touch index pressing this button; -1 = not pressed
-var _press_ms := 0
 var _moved_far := false  # travelled past tap_max_distance (only possible when kept)
 
 static func is_finger_kept(index: int) -> bool:
@@ -64,14 +61,12 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and not locked and _finger == -1 and _claims(event.position):
 			_finger = event.index
 			press_position = event.position
-			_press_ms = Time.get_ticks_msec()
 			_moved_far = false
 			if keep_drags:
 				_kept_fingers.append(_finger)
 			pressed.emit()
 		elif not event.pressed and event.index == _finger:
-			var quick := tap_max_time <= 0.0 or Time.get_ticks_msec() - _press_ms <= tap_max_time * 1000.0
-			_end(quick and not _moved_far)
+			_end(not _moved_far)
 	elif event is InputEventScreenDrag and event.index == _finger:
 		finger_moved.emit(event.position)
 		if event.position.distance_to(press_position) > tap_max_distance:

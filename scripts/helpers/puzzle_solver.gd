@@ -53,7 +53,7 @@ var held_component := NONE
 var _threat_index := -1
 # Host only.
 var _held: Array[int] = []  # held components, oldest first
-var _used_in_combo: Array[int] = []  # held components already paired with a tool; their release isn't a tap
+var _used_in_combo: Array[int] = []  # held components a tool was started on; their release isn't a tap
 
 func _ready() -> void:
 	GameState.level_started.connect(func():
@@ -175,14 +175,21 @@ func current_card() -> int:
 
 ## Called by component buttons on either player when a finger goes down on them.
 func hold_component(value: int) -> void:
+	_hold.rpc_id(1, value)
 	if not multiplayer.is_server():
 		_set_held(value)  # show it locally right away; the host confirms
-	_hold.rpc_id(1, value)
 
 ## Called by component buttons on either player when the finger lifts (or
-## drags off). was_tap: it was a quick tap, so it counts as a plain step.
+## drags off). was_tap: the finger stayed put, so it counts as a plain step,
+## however long it was held, unless a tool was started meanwhile (start_tool).
 func release_component(value: int, was_tap: bool) -> void:
 	_release.rpc_id(1, value, was_tap)
+
+## Called by tool buttons on either player when a finger is on them while a
+## component is held. That makes the hold a combo attempt: letting go of the
+## component no longer enters it as a plain step, even if the gesture fails.
+func start_tool() -> void:
+	_start_tool.rpc_id(1)
 
 ## Called by tool buttons on either player when their gesture completes.
 func complete_tool(value: int) -> void:
@@ -233,15 +240,24 @@ func _release(value: int, was_tap: bool) -> void:
 	_sync_held()
 
 @rpc("any_peer", "call_local", "reliable")
+func _start_tool() -> void:
+	# Empty: the component was let go while this was in flight.
+	if not _held.is_empty():
+		_mark_combo(_held.back())
+
+@rpc("any_peer", "call_local", "reliable")
 func _complete_tool(value: int) -> void:
 	# The component may have been let go while this was in flight: then the
 	# step just resets, like releasing early.
 	if _held.is_empty():
 		return
 	var component: int = _held.back()
+	_mark_combo(component)
+	_submit_step(Vector2i(component, value))
+
+func _mark_combo(component: int) -> void:
 	if not _used_in_combo.has(component):
 		_used_in_combo.append(component)
-	_submit_step(Vector2i(component, value))
 
 func _sync_held() -> void:
 	_set_held.rpc(NONE if _held.is_empty() else _held.back())
